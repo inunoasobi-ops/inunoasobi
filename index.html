@@ -22,23 +22,32 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
-    margin: 0; padding: 0;
-    background: #07080a;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    background: var(--bg);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
-    height: 100dvh;
     overflow: hidden;
   }
   #app {
-    max-width: 430px;
-    margin: 0 auto;
+    width: 100%;
+    max-width: 100%;
     height: 100dvh;
     background: var(--bg);
     display: flex;
     flex-direction: column;
-    border-left: 1px solid var(--border);
-    border-right: 1px solid var(--border);
     position: relative;
+  }
+  @media (min-width: 768px) {
+    body { background: #07080a; }
+    #app {
+      max-width: 560px;
+      margin: 0 auto;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
   }
   /* Header */
   header {
@@ -71,7 +80,7 @@
     border: 1px solid var(--border);
     color: var(--text);
     border-radius: 6px;
-    padding: 4px 7px;
+    padding: 5px 8px;
     font-size: 11px;
     cursor: pointer;
     white-space: nowrap;
@@ -87,7 +96,7 @@
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: 6px;
-    padding: 6px 8px;
+    padding: 7px 8px;
     font-size: 13px;
     font-weight: 600;
     outline: none;
@@ -131,7 +140,7 @@
     border: none;
     border-bottom: 2px solid transparent;
     color: var(--text-muted);
-    padding: 8px 4px;
+    padding: 9px 4px;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -206,7 +215,7 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 6px;
-    padding: 6px 8px;
+    padding: 7px 8px;
     font-size: 13px;
     cursor: pointer;
   }
@@ -271,7 +280,7 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 7px;
-    padding: 7px 8px;
+    padding: 8px;
     margin-bottom: 4px;
     display: flex;
     gap: 8px;
@@ -309,7 +318,7 @@
     border: 1px solid var(--accent);
     color: var(--accent);
     border-radius: 5px;
-    padding: 3px 7px;
+    padding: 4px 8px;
     font-size: 11px;
     font-weight: 600;
     cursor: pointer;
@@ -1121,13 +1130,13 @@ const BASE_RECIPES = [
   }
 ];
 
-const STORE_KEY = "gerokitchen_v2";
+const STORE_KEY = "gerokitchen_v3";
 let state = {
   recipeId: "hard_coupe",
   checks: {},
   coupe: { wholeWheat: true, rye: false, multiCereal: false, walnutCranberry: false },
   pizzaBalls: 4,
-  overrides: {}, // id -> modified recipe fields
+  overrides: {},
   customRecipes: []
 };
 
@@ -1377,15 +1386,13 @@ function setEditorMode(mode) {
     const secs = getComputedSections(rec);
     const flatIngs = [];
     secs.forEach(s => s.items.forEach(i => flatIngs.push(`${i.n} ${i.a}`)));
-    document.getElementById("edIngText").value = flatIngs.join("
-");
+    document.getElementById("edIngText").value = flatIngs.join("\n");
 
     const flatSteps = [];
     (rec.groups || []).forEach(g => {
       g.steps.forEach(s => flatSteps.push(s.text));
     });
-    document.getElementById("edStepText").value = flatSteps.join("
-");
+    document.getElementById("edStepText").value = flatSteps.join("\n");
 
     if ((rec.isCoupeCustom || rec.isPizzaCustom) && !rec.sectionsOverride) {
       notice.textContent = "※特殊配合計算レシピです。材料欄を変更せず保存すると動的計算を維持します。";
@@ -1411,8 +1418,7 @@ function setEditorMode(mode) {
 
 function parseIngLines(txt) {
   const items = [];
-  txt.split(/?
-/).map(l => l.trim()).filter(Boolean).forEach(line => {
+  txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(line => {
     const clean = line.replace(/^[0-9０-９]+[\.．、\)]\s*/, "");
     const parts = clean.split(/[\s　:：]+/);
     if (parts.length >= 2) {
@@ -1427,8 +1433,7 @@ function parseIngLines(txt) {
 
 function parseStepLines(txt) {
   const steps = [];
-  txt.split(/?
-/).map(l => l.trim()).filter(Boolean).forEach(line => {
+  txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(line => {
     const clean = line.replace(/^[0-9０-９]+[\.．、\)]\s*|^・\s*/, "");
     const m = clean.match(/(\d+(?:\.\d+)?)\s*(分|秒|時間)/);
     let timers = [];
@@ -1467,10 +1472,8 @@ function saveEditorRecipe() {
     };
     if (notes) updated.notes = notes;
 
-    // Preserve dynamic formula for coupe/pizza unless user altered ingredient text
     if (rec.isCoupeCustom || rec.isPizzaCustom) {
-      const origFlat = getComputedSections(rec).flatMap(s => s.items.map(i => `${i.n} ${i.a}`)).join("
-");
+      const origFlat = getComputedSections(rec).flatMap(s => s.items.map(i => `${i.n} ${i.a}`)).join("\n");
       if (ingTxt !== origFlat) {
         updated.sections = [{ title: "材料（投入順）", items: parseIngLines(ingTxt) }];
         updated.sectionsOverride = true;
