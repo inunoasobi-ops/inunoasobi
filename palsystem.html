@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GeroKitchen Pal</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --surface: #181b20;
+    --surface-2: #22262e;
+    --border: #2e3440;
+    --text: #eceff4;
+    --text-muted: #9aa5b4;
+    --accent: #38bdf8;
+    --accent-dim: rgba(56, 189, 248, 0.16);
+    --green: #4ade80;
+    --green-dim: rgba(74, 222, 128, 0.15);
+    --amber: #fbbf24;
+    --amber-dim: rgba(251, 191, 36, 0.15);
+    --purple: #c084fc;
+    --purple-dim: rgba(192, 132, 252, 0.15);
+    --red: #f87171;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+    overflow: hidden;
+  }
+  #app {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  @media (min-width: 768px) {
+    body { background: #07080a; }
+    #app {
+      max-width: 560px;
+      margin: 0 auto;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+  }
+  /* Header */
+  header {
+    padding: 8px 10px 6px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  .logo-wrap {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+  .logo {
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.01em;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .sync-badge {
+    font-size: 10px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: var(--surface-2);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .sync-badge.ok { color: var(--green); border-color: rgba(74,222,128,0.4); }
+  .sync-badge.err { color: var(--red); border-color: rgba(248,113,113,0.4); }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .icon-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 5px 7px;
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .icon-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  /* Single Mode/Date Dropdown */
+  select#viewSelect {
+    width: 100%;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 8px;
+    font-size: 13px;
+    font-weight: 600;
+    outline: none;
+  }
+  /* Progress */
+  .progress-wrap {
+    padding: 4px 10px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+  }
+  .progress-bar {
+    height: 4px;
+    background: var(--surface-2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.2s;
+  }
+  /* Tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .tab-btn {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    padding: 9px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  /* Main Content */
+  main {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 10px 78px;
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  /* Overview List Cards */
+  .menu-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 10px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .menu-card-body {
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+  }
+  .menu-date {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .dish-lines {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+  .dish-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 4px;
+    margin-right: 4px;
+  }
+  .tag-main { background: var(--amber-dim); color: var(--amber); }
+  .tag-sub { background: var(--green-dim); color: var(--green); }
+  .tag-soup { background: var(--purple-dim); color: var(--purple); }
+  .del-day-btn {
+    background: rgba(248, 113, 113, 0.14);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    color: var(--red);
+    border-radius: 6px;
+    padding: 8px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  /* Ingredients */
+  .sec-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    margin: 8px 0 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .ing-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .ing-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 8px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .ing-item.next-up {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+  }
+  .ing-item.done {
+    opacity: 0.42;
+    text-decoration: line-through;
+  }
+  .ing-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ord-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .ing-item.next-up .ord-badge {
+    background: var(--accent);
+    color: #000;
+  }
+  .ing-amt {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .note-box {
+    margin-top: 6px;
+    padding: 6px 8px;
+    background: var(--surface-2);
+    border-radius: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+  /* Steps with Absolute Time */
+  .step-group {
+    margin-bottom: 10px;
+  }
+  .group-header {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-dim);
+    padding: 4px 8px;
+    border-radius: 5px;
+    margin-bottom: 4px;
+  }
+  .step-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px;
+    margin-bottom: 4px;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .step-card.done {
+    opacity: 0.45;
+  }
+  .step-chk {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  .step-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .step-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 3px;
+  }
+  .abs-time {
+    font-size: 11px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #000;
+    background: var(--accent);
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  .step-text {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .step-card.done .step-text {
+    text-decoration: line-through;
+  }
+  .step-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 5px;
+  }
+  .tmr-chip {
+    background: var(--surface-2);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  /* Floating Timer */
+  .timer-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: #14171d;
+    border-top: 1px solid var(--border);
+    padding: 7px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    z-index: 20;
+  }
+  .timer-bar.ringing {
+    background: #3b1818;
+    border-top-color: var(--red);
+    animation: pulse 0.8s infinite alternate;
+  }
+  @keyframes pulse { from { opacity: 0.85; } to { opacity: 1; } }
+  .timer-info { min-width: 0; flex: 1; }
+  .timer-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .timer-digits {
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .timer-btns {
+    display: flex;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .t-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .t-btn.primary { background: var(--accent); color: #000; border-color: var(--accent); }
+  .t-btn.danger { background: var(--red); color: #000; border-color: var(--red); }
+  /* Modal */
+  .modal-bg {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    z-index: 40;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    width: 100%;
+    max-height: 90dvh;
+    overflow-y: auto;
+  }
+  .modal h3 { margin: 0 0 8px; font-size: 14px; color: var(--accent); display: flex; justify-content: space-between; align-items: center; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+  label.fld { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 6px; }
+  input[type="text"], input[type="password"], textarea {
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 12px;
+    margin-top: 3px;
+  }
+  textarea { min-height: 150px; font-family: monospace; line-height: 1.4; }
+  .full-btn {
+    width: 100%;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 6px;
+    padding: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+  .sub-btn {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .mode-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .mode-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 6px 4px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mode-btn.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .status-msg {
+    font-size: 11px;
+    margin-top: 6px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--text-muted);
+    display: none;
+  }
+  .empty-state {
+    text-align: center;
+    padding: 32px 12px;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="header-top">
+      <div class="logo-wrap">
+        <div class="logo">GeroKitchen Pal</div>
+        <span class="sync-badge" id="syncBadge" onclick="reloadFromGitHub()">読込中</span>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="wakeBtn" onclick="toggleWakeLock()">点灯:OFF</button>
+        <button class="icon-btn" onclick="resetChecks()">リセット</button>
+        <button class="icon-btn" onclick="openModal('import')">＋取込/DB</button>
+      </div>
+    </div>
+    <select id="viewSelect" onchange="onViewChange()"></select>
+  </header>
+
+  <div class="progress-wrap" id="progressWrap" style="display:none;">
+    <div class="progress-meta">
+      <span id="progText">進捗 0/0</span>
+      <span id="timeHint">17:00開始スケジュール</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
+  </div>
+
+  <div class="tabs" id="detailTabs" style="display:none;">
+    <button class="tab-btn active" data-tab="steps" onclick="switchTab('steps')">17:00段取り・タイマー</button>
+    <button class="tab-btn" data-tab="ing" onclick="switchTab('ing')">材料一覧（3品）</button>
+  </div>
+
+  <main>
+    <div id="view-list" class="panel active"></div>
+    <div id="tab-steps" class="panel"></div>
+    <div id="tab-ing" class="panel"></div>
+  </main>
+
+  <div class="timer-bar" id="timerBar">
+    <div class="timer-info">
+      <div class="timer-label" id="tmrLabel">タイマー待機中</div>
+      <div class="timer-digits" id="tmrDigits">00:00</div>
+    </div>
+    <div class="timer-btns">
+      <button class="t-btn" id="tmrPauseBtn" onclick="toggleTimerPause()" style="display:none;">一時停止</button>
+      <button class="t-btn primary" id="tmrActionBtn" onclick="handleTimerAction()">＋1分</button>
+    </div>
+  </div>
+
+  <!-- Import & GitHub DB Modal -->
+  <div class="modal-bg" id="ioModal" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <h3>
+        <span id="modalTitle">献立データ新規取込（追加）</span>
+        <button class="icon-btn" onclick="closeModal()">✕</button>
+      </h3>
+      <div class="mode-switch">
+        <button class="mode-btn active" id="modeImportBtn" onclick="setModalMode('import')">＋JSON/CSV新規取込</button>
+        <button class="mode-btn" id="modeDbBtn" onclick="setModalMode('db')">⚙ GitHub DB設定</button>
+      </div>
+
+      <div id="importArea">
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.45;margin-bottom:6px;">
+          @palsystem から出力された <b>JSON</b> または <b>CSV</b> を貼り付けるかファイル選択すると、既存データを消さずに<b>新規日付分のみ追加</b>してGitHub DBへ保存します（同一日付IDがある場合は上書き更新）。
+        </div>
+        <input type="file" id="importFile" accept=".json,.csv,.txt" onchange="handleFileSelect(event)" style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">
+        <label class="fld">JSON / CSV データ貼り付け
+          <textarea id="importText" placeholder='[{"id":"2026-12-08","date":"2026-12-08","dayLabel":"12/8(火) 【豚肉】",...}]'></textarea>
+        </label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <button class="full-btn sub-btn" onclick="closeModal()">キャンセル</button>
+          <button class="full-btn" id="importExecBtn" onclick="executeImport()">新規追加してDB保存</button>
+        </div>
+      </div>
+
+      <div id="dbArea" style="display:none;">
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.45;margin-bottom:8px;">
+          GitHub上の <code>palsystem_recipes.json</code> をDBとして使用します。閲覧のみならToken不要。一覧からの削除や新規取込結果を全端末へ反映するにはToken（Contents: Read &amp; Write）を設定してください。
+        </div>
+        <div class="grid-2">
+          <label class="fld">GitHubユーザー名
+            <input type="text" id="ghOwner" placeholder="inunoasobi-ops">
+          </label>
+          <label class="fld">リポジトリ名
+            <input type="text" id="ghRepo" placeholder="inunoasobi">
+          </label>
+        </div>
+        <div class="grid-2">
+          <label class="fld">ブランチ名
+            <input type="text" id="ghBranch" value="main">
+          </label>
+          <label class="fld">データファイル名
+            <input type="text" id="ghPath" value="palsystem_recipes.json">
+          </label>
+        </div>
+        <label class="fld">Personal Access Token (この端末のみ保存)
+          <input type="password" id="ghToken" placeholder="github_pat_...">
+        </label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
+          <button class="full-btn sub-btn" onclick="reloadFromGitHub()">最新DBを再読込</button>
+          <button class="full-btn" onclick="saveDbConfig()">設定を保存</button>
+        </div>
+      </div>
+
+      <div class="status-msg" id="modalStatus"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const FALLBACK_DATA = [
+  {
+    "id": "2026-12-07",
+    "date": "2026-12-07",
+    "dayLabel": "12/7(月) 【時短・魚】",
+    "title": "骨ぬきさばみりん干しの香ばし焼き献立",
+    "dishes": {
+      "main": "骨ぬきさばみりん干しの香ばし焼き",
+      "sub": "水切り豆腐の鶏そぼろあん掛け",
+      "soup": "じゃがいもと玉ねぎの味噌汁"
+    },
+    "notes": "月曜時短メニュー。17:00開始〜17:25完成目安。魚焼きグリル（またはフライパン）と電子レンジ・小鍋を並列稼働。",
+    "sections": [
+      {
+        "title": "主菜：骨ぬきさばみりん干し（4人分）",
+        "items": [
+          {
+            "o": 1,
+            "n": "骨ぬきさばみりん干し（パルシステム）",
+            "a": "4枚"
+          },
+          {
+            "o": 2,
+            "n": "大根おろし（お好みで）",
+            "a": "適量"
+          }
+        ]
+      },
+      {
+        "title": "副菜：水切り豆腐の鶏そぼろあん掛け",
+        "items": [
+          {
+            "o": 1,
+            "n": "木綿豆腐",
+            "a": "1丁（350〜400g）"
+          },
+          {
+            "o": 2,
+            "n": "鶏ひき肉",
+            "a": "150g"
+          },
+          {
+            "o": 3,
+            "n": "醤油・みりん・酒",
+            "a": "各大さじ1.5"
+          },
+          {
+            "o": 4,
+            "n": "砂糖・おろし生姜",
+            "a": "各小さじ1"
+          },
+          {
+            "o": 5,
+            "n": "水溶き片栗粉",
+            "a": "片栗粉小1＋水大1"
+          }
+        ]
+      },
+      {
+        "title": "汁物：じゃがいもと玉ねぎの味噌汁",
+        "items": [
+          {
+            "o": 1,
+            "n": "じゃがいも",
+            "a": "2個"
+          },
+          {
+            "o": 2,
+            "n": "玉ねぎ",
+            "a": "1/2個"
+          },
+          {
+            "o": 3,
+            "n": "だし汁",
+            "a": "600ml"
+          },
+          {
+            "o": 4,
+            "n": "味噌",
+            "a": "大さじ2.5〜3"
+          }
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "title": "17:00〜17:06｜下ごしらえ＆豆腐水切り（並列開始）",
+        "steps": [
+          {
+            "time": "17:00",
+            "dish": "副菜",
+            "text": "木綿豆腐をキッチンペーパーで包み、耐熱皿に乗せて600Wレンジで3分加熱し水切りする。",
+            "timers": [
+              {
+                "label": "豆腐レンジ水切り 3分",
+                "sec": 180
+              }
+            ]
+          },
+          {
+            "time": "17:01",
+            "dish": "汁物",
+            "text": "レンジ稼働中にじゃがいもは半月切り（5mm幅）、玉ねぎは薄切りにし、小鍋にだし汁600mlと共に入れ中火にかける。"
+          }
+        ]
+      },
+      {
+        "title": "17:06〜17:16｜主菜焼き開始＆そぼろ加熱",
+        "steps": [
+          {
+            "time": "17:06",
+            "dish": "主菜",
+            "text": "さばみりん干しをグリル（またはクッキングシートを敷いたフライパン）に並べ、弱めの中火で片面5分焼く（焦げ注意）。",
+            "timers": [
+              {
+                "label": "さば表面 5分",
+                "sec": 300,
+                "chain": true
+              }
+            ]
+          },
+          {
+            "time": "17:07",
+            "dish": "副菜",
+            "text": "耐熱ボウルに鶏ひき肉・醤油・みりん・酒・砂糖・生姜・水50mlを混ぜ、ラップをして600Wで3分加熱する。",
+            "timers": [
+              {
+                "label": "鶏そぼろ加熱 3分",
+                "sec": 180
+              }
+            ]
+          },
+          {
+            "time": "17:11",
+            "dish": "主菜",
+            "text": "さばを裏返してさらに3〜4分焼き、中まで火を通す。",
+            "timers": [
+              {
+                "label": "さば裏面 3.5分",
+                "sec": 210,
+                "chain": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "17:16〜17:25｜仕上げ・盛り付け",
+        "steps": [
+          {
+            "time": "17:16",
+            "dish": "副菜",
+            "text": "加熱した鶏そぼろをよく混ぜ、水溶き片栗粉を加えて600Wでさらに1分加熱しとろみをつける。4等分した豆腐に掛ける。",
+            "timers": [
+              {
+                "label": "あんとろみ付け 1分",
+                "sec": 60
+              }
+            ]
+          },
+          {
+            "time": "17:19",
+            "dish": "汁物",
+            "text": "じゃがいもに竹串が通ったら弱火にし、味噌を溶き入れて沸騰直前で火を止める。"
+          },
+          {
+            "time": "17:22",
+            "dish": "全体",
+            "text": "焼き上がったさば・豆腐そぼろ・味噌汁を器に盛り付けて17:25完成。"
+          }
+        ]
+      }
+    ]
+  }
+];
+
+const STORE_KEY = "gerokitchen_pal_v1";
+let state = {
+  selectedView: "__LIST__",
+  activeTab: "steps",
+  checks: {},
+  cachedDays: null,
+  gh: {
+    owner: "inunoasobi-ops",
+    repo: "inunoasobi",
+    branch: "main",
+    path: "palsystem_recipes.json",
+    token: ""
+  }
+};
+
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+  if (saved) {
+    state = Object.assign(state, saved);
+    if (saved.gh) state.gh = Object.assign(state.gh, saved.gh);
+  }
+} catch (e) {}
+
+if (location.hostname.endsWith(".github.io")) {
+  const hostOwner = location.hostname.split(".")[0];
+  const pathParts = location.pathname.split("/").filter(Boolean);
+  if (hostOwner) state.gh.owner = hostOwner;
+  if (pathParts.length > 0) state.gh.repo = pathParts[0];
+}
+
+let dayList = Array.isArray(state.cachedDays) ? state.cachedDays : FALLBACK_DATA;
+
+function saveState() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function setSyncBadge(text, cls) {
+  const b = document.getElementById("syncBadge");
+  b.textContent = text;
+  b.className = "sync-badge " + (cls || "");
+}
+
+function showStatus(msg, isErr) {
+  const el = document.getElementById("modalStatus");
+  el.style.display = "block";
+  el.style.color = isErr ? "var(--red)" : "var(--green)";
+  el.textContent = msg;
+}
+
+async function reloadFromGitHub() {
+  setSyncBadge("同期中...", "");
+  try {
+    const url = `./${state.gh.path}?t=${Date.now()}`;
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (Array.isArray(data)) {
+      dayList = sortDays(data);
+      state.cachedDays = dayList;
+      saveState();
+      populateDropdown();
+      setSyncBadge("DB同期済", "ok");
+      showStatus("最新のDBを読み込みました。", false);
+    } else {
+      throw new Error("不正なJSON形式");
+    }
+  } catch (e) {
+    setSyncBadge("ローカル表示", "err");
+    showStatus("DB読込失敗（内蔵サンプル表示中）: " + e.message, true);
+  }
+}
+
+async function pushDaysToGitHub(updatedList) {
+  const { owner, repo, branch, path, token } = state.gh;
+  if (!token) {
+    throw new Error("GitHub Tokenが未設定です。「⚙ GitHub DB設定」でTokenを保存してください。");
+  }
+  const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+  const headers = {
+    "Authorization": `Bearer ${token}`,
+    "Accept": "application/vnd.github+json",
+    "Content-Type": "application/json"
+  };
+
+  let sha = undefined;
+  const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`, { headers, cache: "no-store" });
+  if (getRes.ok) {
+    const info = await getRes.json();
+    sha = info.sha;
+  } else if (getRes.status !== 404) {
+    const errObj = await getRes.json().catch(() => ({}));
+    throw new Error(`取得エラー(${getRes.status}): ${errObj.message || "権限確認"}`);
+  }
+
+  const jsonText = JSON.stringify(updatedList, null, 2);
+  const bytes = new TextEncoder().encode(jsonText);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  const b64 = btoa(bin);
+
+  const putBody = {
+    message: "Update palsystem_recipes.json via GeroKitchen Pal",
+    content: b64,
+    branch: branch
+  };
+  if (sha) putBody.sha = sha;
+
+  const putRes = await fetch(apiUrl, {
+    method: "PUT",
+    headers,
+    body: JSON.stringify(putBody)
+  });
+  if (!putRes.ok) {
+    const errObj = await putRes.json().catch(() => ({}));
+    throw new Error(`保存エラー(${putRes.status}): ${errObj.message || "Token権限確認"}`);
+  }
+  return true;
+}
+
+function sortDays(list) {
+  return [...list].sort((a, b) => (a.date || a.id || "").localeCompare(b.date || b.id || ""));
+}
+
+function populateDropdown() {
+  dayList = sortDays(dayList);
+  const sel = document.getElementById("viewSelect");
+  let opts = `<option value="__LIST__">📋 一覧（全 ${dayList.length} 日分）</option>`;
+  if (dayList.length > 0) {
+    opts += `<optgroup label="【日付別レシピ】">` + dayList.map(d => {
+      const label = d.dayLabel || d.date || d.id;
+      const mainTitle = (d.dishes && d.dishes.main) ? `｜${d.dishes.main}` : "";
+      return `<option value="${d.id}">${label}${mainTitle}</option>`;
+    }).join("") + `</optgroup>`;
+  }
+  sel.innerHTML = opts;
+  if (state.selectedView !== "__LIST__" && !dayList.some(d => d.id === state.selectedView)) {
+    state.selectedView = "__LIST__";
+  }
+  sel.value = state.selectedView;
+  renderView();
+}
+
+function onViewChange() {
+  state.selectedView = document.getElementById("viewSelect").value;
+  saveState();
+  renderView();
+}
+
+function openDayDetail(id) {
+  state.selectedView = id;
+  document.getElementById("viewSelect").value = id;
+  saveState();
+  renderView();
+}
+
+function switchTab(tab) {
+  state.activeTab = tab;
+  saveState();
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  document.getElementById("tab-steps").classList.toggle("active", tab === "steps");
+  document.getElementById("tab-ing").classList.toggle("active", tab === "ing");
+}
+
+function toggleCheck(key) {
+  state.checks[key] = !state.checks[key];
+  saveState();
+  renderView();
+}
+
+function resetChecks() {
+  if (state.selectedView === "__LIST__") return;
+  const id = state.selectedView;
+  Object.keys(state.checks).forEach(k => {
+    if (k.startsWith(id + ":")) delete state.checks[k];
+  });
+  saveState();
+  renderView();
+}
+
+function dishBadgeClass(dish) {
+  if (!dish) return "tag-main";
+  if (dish.includes("副")) return "tag-sub";
+  if (dish.includes("汁")) return "tag-soup";
+  return "tag-main";
+}
+
+function renderView() {
+  const listPanel = document.getElementById("view-list");
+  const stepsPanel = document.getElementById("tab-steps");
+  const ingPanel = document.getElementById("tab-ing");
+  const progWrap = document.getElementById("progressWrap");
+  const detailTabs = document.getElementById("detailTabs");
+
+  if (state.selectedView === "__LIST__") {
+    progWrap.style.display = "none";
+    detailTabs.style.display = "none";
+    listPanel.classList.add("active");
+    stepsPanel.classList.remove("active");
+    ingPanel.classList.remove("active");
+
+    if (dayList.length === 0) {
+      listPanel.innerHTML = `<div class="empty-state">登録済みの献立がありません。<br>右上の「＋取込/DB」から @palsystem のJSONまたはCSVを取り込んでください。</div>`;
+      return;
+    }
+
+    listPanel.innerHTML = dayList.map(d => {
+      const dishes = d.dishes || {};
+      return `<div class="menu-card">
+        <div class="menu-card-body" onclick="openDayDetail('${d.id}')">
+          <div class="menu-date">${d.dayLabel || d.date || d.id}</div>
+          <div class="dish-lines">
+            <div><span class="dish-tag tag-main">主菜</span>${dishes.main || "-"}</div>
+            <div><span class="dish-tag tag-sub">副菜</span>${dishes.sub || "-"}</div>
+            <div><span class="dish-tag tag-soup">汁物</span>${dishes.soup || "-"}</div>
+          </div>
+        </div>
+        <button class="del-day-btn" onclick="deleteDayEntry('${d.id}')">使用済<br>削除</button>
+      </div>`;
+    }).join("");
+    return;
+  }
+
+  // Detail View for Selected Date
+  const day = dayList.find(d => d.id === state.selectedView);
+  if (!day) {
+    state.selectedView = "__LIST__";
+    renderView();
+    return;
+  }
+
+  progWrap.style.display = "block";
+  detailTabs.style.display = "grid";
+  listPanel.classList.remove("active");
+  switchTab(state.activeTab || "steps");
+
+  let totalItems = 0, doneItems = 0;
+
+  // Steps (17:00 Absolute Schedule)
+  let stepsHtml = "";
+  if (day.dishes) {
+    stepsHtml += `<div class="note-box" style="margin-top:0;margin-bottom:8px;">
+      <b>【献立】</b> 主菜：${day.dishes.main || "-"} ／ 副菜：${day.dishes.sub || "-"} ／ 汁物：${day.dishes.soup || "-"}
+    </div>`;
+  }
+  (day.groups || []).forEach((grp, gIdx) => {
+    stepsHtml += `<div class="step-group"><div class="group-header">${grp.title}</div>`;
+    (grp.steps || []).forEach((st, stIdx) => {
+      const key = `${day.id}:st:${gIdx}:${stIdx}`;
+      const done = !!state.checks[key];
+      totalItems++;
+      if (done) doneItems++;
+      let tmrBtns = "";
+      if (st.timers && st.timers.length) {
+        tmrBtns = `<div class="step-actions">` + st.timers.map((t, tIdx) => {
+          const chainBadge = t.chain ? " ⏭連続" : "";
+          return `<button class="tmr-chip" onclick="startStepTimer(${gIdx},${stIdx},${tIdx})">⏱ ${t.label}${chainBadge}</button>`;
+        }).join("") + `</div>`;
+      }
+      const timeBadge = st.time ? `<span class="abs-time">${st.time}</span>` : "";
+      const dishBadge = st.dish ? `<span class="dish-tag ${dishBadgeClass(st.dish)}">${st.dish}</span>` : "";
+      stepsHtml += `<div class="step-card ${done ? 'done' : ''}">
+        <input type="checkbox" class="step-chk" ${done ? 'checked' : ''} onchange="toggleCheck('${key}')">
+        <div class="step-body">
+          <div class="step-meta-row">${timeBadge}${dishBadge}</div>
+          <div class="step-text">${st.text}</div>
+          ${tmrBtns}
+        </div>
+      </div>`;
+    });
+    stepsHtml += `</div>`;
+  });
+  if (day.notes) stepsHtml += `<div class="note-box">${day.notes}</div>`;
+  stepsPanel.innerHTML = stepsHtml;
+
+  // Ingredients
+  let ingHtml = "";
+  let foundNext = false;
+  (day.sections || []).forEach((sec, sIdx) => {
+    ingHtml += `<div class="sec-title"><span>${sec.title}</span><span>タップで準備済</span></div><div class="ing-list">`;
+    (sec.items || []).forEach((it, iIdx) => {
+      const key = `${day.id}:ing:${sIdx}:${iIdx}`;
+      const done = !!state.checks[key];
+      totalItems++;
+      if (done) doneItems++;
+      const isNext = !done && !foundNext;
+      if (isNext) foundNext = true;
+      ingHtml += `<div class="ing-item ${done ? 'done' : ''} ${isNext ? 'next-up' : ''}" onclick="toggleCheck('${key}')">
+        <div class="ing-left"><span class="ord-badge">${it.o || (iIdx + 1)}</span><span>${it.n}</span></div>
+        <span class="ing-amt">${it.a}</span>
+      </div>`;
+    });
+    ingHtml += `</div>`;
+  });
+  ingPanel.innerHTML = ingHtml;
+
+  const pct = totalItems ? Math.round((doneItems / totalItems) * 100) : 0;
+  document.getElementById("progText").textContent = `進捗 ${doneItems}/${totalItems} (${pct}%)`;
+  document.getElementById("timeHint").textContent = day.dayLabel || "17:00開始";
+  document.getElementById("progFill").style.width = pct + "%";
+}
+
+async function deleteDayEntry(id) {
+  const target = dayList.find(d => d.id === id);
+  if (!target) return;
+  const label = target.dayLabel || target.date || id;
+  if (!confirm(`「${label}」を使用済みとしてDBから完全に削除しますか？`)) return;
+
+  const nextList = dayList.filter(d => d.id !== id);
+  // Clean up local checks for deleted day
+  Object.keys(state.checks).forEach(k => {
+    if (k.startsWith(id + ":")) delete state.checks[k];
+  });
+
+  setSyncBadge("削除同期中...", "");
+  try {
+    await pushDaysToGitHub(nextList);
+    dayList = nextList;
+    state.cachedDays = nextList;
+    saveState();
+    setSyncBadge("削除完了", "ok");
+    populateDropdown();
+  } catch (e) {
+    setSyncBadge("削除エラー", "err");
+    alert("GitHub DBからの削除に失敗しました：\n" + e.message);
+  }
+}
+
+/* Import & DB Settings Modal */
+function openModal(mode) {
+  document.getElementById("ioModal").classList.add("open");
+  document.getElementById("modalStatus").style.display = "none";
+  setModalMode(mode || "import");
+}
+
+function closeModal() {
+  document.getElementById("ioModal").classList.remove("open");
+}
+
+function setModalMode(mode) {
+  document.getElementById("modalStatus").style.display = "none";
+  document.getElementById("modeImportBtn").classList.toggle("active", mode === "import");
+  document.getElementById("modeDbBtn").classList.toggle("active", mode === "db");
+  document.getElementById("importArea").style.display = mode === "import" ? "block" : "none";
+  document.getElementById("dbArea").style.display = mode === "db" ? "block" : "none";
+  document.getElementById("modalTitle").textContent = mode === "import" ? "献立データ新規取込（追加）" : "GitHub DB設定";
+
+  if (mode === "db") {
+    document.getElementById("ghOwner").value = state.gh.owner || "";
+    document.getElementById("ghRepo").value = state.gh.repo || "";
+    document.getElementById("ghBranch").value = state.gh.branch || "main";
+    document.getElementById("ghPath").value = state.gh.path || "palsystem_recipes.json";
+    document.getElementById("ghToken").value = state.gh.token || "";
+  }
+}
+
+function saveDbConfig() {
+  state.gh.owner = document.getElementById("ghOwner").value.trim();
+  state.gh.repo = document.getElementById("ghRepo").value.trim();
+  state.gh.branch = document.getElementById("ghBranch").value.trim() || "main";
+  state.gh.path = document.getElementById("ghPath").value.trim() || "palsystem_recipes.json";
+  state.gh.token = document.getElementById("ghToken").value.trim();
+  saveState();
+  showStatus("GitHub DB設定を保存しました。", false);
+}
+
+function handleFileSelect(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById("importText").value = e.target.result;
+  };
+  reader.readAsText(file, "UTF-8");
+}
+
+function parseCsvRows(text) {
+  // Simple RFC4180 CSV parser supporting quoted fields
+  const rows = [];
+  let row = [], val = "", inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i], nxt = text[i + 1];
+    if (inQuotes) {
+      if (ch === '"' && nxt === '"') { val += '"'; i++; }
+      else if (ch === '"') { inQuotes = false; }
+      else { val += ch; }
+    } else {
+      if (ch === '"') { inQuotes = true; }
+      else if (ch === ',') { row.push(val.trim()); val = ""; }
+      else if (ch === '\r' && nxt === '\n') { row.push(val.trim()); rows.push(row); row = []; val = ""; i++; }
+      else if (ch === '\n' || ch === '\r') { row.push(val.trim()); rows.push(row); row = []; val = ""; }
+      else { val += ch; }
+    }
+  }
+  if (val.length > 0 || row.length > 0) { row.push(val.trim()); rows.push(row); }
+  if (rows.length < 2) throw new Error("CSVの行数が不足しています");
+
+  const headers = rows[0];
+  const dayMap = new Map();
+
+  for (let r = 1; r < rows.length; r++) {
+    const cols = rows[r];
+    if (cols.length < 2) continue;
+    const obj = {};
+    headers.forEach((h, idx) => obj[h] = cols[idx] || "");
+    const dateKey = obj.date || obj.id;
+    if (!dateKey) continue;
+
+    if (!dayMap.has(dateKey)) {
+      dayMap.set(dateKey, {
+        id: dateKey,
+        date: dateKey,
+        dayLabel: obj.dayLabel || dateKey,
+        title: obj.title || obj.main || dateKey,
+        dishes: { main: obj.main || "", sub: obj.sub || "", soup: obj.soup || "" },
+        notes: obj.notes || "",
+        sections: [
+          { title: `主菜：${obj.main || "主菜"}`, items: [] },
+          { title: `副菜：${obj.sub || "副菜"}`, items: [] },
+          { title: `汁物：${obj.soup || "汁物"}`, items: [] }
+        ],
+        groups: [{ title: "17:00〜 段取りタイムスケジュール", steps: [] }]
+      });
+    }
+    const entry = dayMap.get(dateKey);
+    if (obj.rowType === "ing") {
+      const secIdx = obj.dish === "副菜" ? 1 : obj.dish === "汁物" ? 2 : 0;
+      entry.sections[secIdx].items.push({
+        o: entry.sections[secIdx].items.length + 1,
+        n: obj.itemOrStep,
+        a: obj.amount || "適量"
+      });
+    } else if (obj.rowType === "step") {
+      const secVal = parseInt(obj.timerSec, 10) || 0;
+      const timers = secVal > 0 ? [{ label: obj.timerLabel || `${Math.round(secVal/60)}分`, sec: secVal }] : [];
+      entry.groups[0].steps.push({
+        time: obj.time || "",
+        dish: obj.dish || "",
+        text: obj.itemOrStep,
+        timers
+      });
+    }
+  }
+  return Array.from(dayMap.values());
+}
+
+async function executeImport() {
+  const raw = document.getElementById("importText").value.trim();
+  if (!raw) {
+    showStatus("JSONまたはCSVデータを貼り付けてください。", true);
+    return;
+  }
+
+  let incoming = [];
+  try {
+    if (raw.startsWith("[") || raw.startsWith("{")) {
+      const parsed = JSON.parse(raw);
+      incoming = Array.isArray(parsed) ? parsed : [parsed];
+    } else {
+      incoming = parseCsvRows(raw);
+    }
+  } catch (e) {
+    showStatus("データ解析エラー: " + e.message, true);
+    return;
+  }
+
+  if (!incoming.length) {
+    showStatus("取り込めるデータが見つかりませんでした。", true);
+    return;
+  }
+
+  // Merge: append new dates, update if same id exists, keep all other existing dates intact
+  const mergedMap = new Map();
+  dayList.forEach(d => mergedMap.set(d.id, d));
+  incoming.forEach(item => {
+    const id = item.id || item.date || ("day_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
+    item.id = id;
+    mergedMap.set(id, item);
+  });
+  const nextList = sortDays(Array.from(mergedMap.values()));
+
+  const btn = document.getElementById("importExecBtn");
+  btn.disabled = true;
+  btn.textContent = "GitHub DBへ追加中...";
+  try {
+    await pushDaysToGitHub(nextList);
+    dayList = nextList;
+    state.cachedDays = nextList;
+    state.selectedView = "__LIST__";
+    saveState();
+    setSyncBadge("DB追加完了", "ok");
+    document.getElementById("importText").value = "";
+    populateDropdown();
+    closeModal();
+  } catch (e) {
+    showStatus(e.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "新規追加してDB保存";
+  }
+}
+
+/* Timer Engine */
+let timer = {
+  running: false,
+  ringing: false,
+  remSec: 0,
+  label: "タイマー待機中",
+  nextTimer: null,
+  interval: null
+};
+let audioCtx = null;
+let ringInterval = null;
+
+function playBeep() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+    osc.frequency.setValueAtTime(1174, audioCtx.currentTime + 0.12);
+    gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.45);
+  } catch (e) {}
+}
+
+function getAllTimersFlat(day) {
+  const list = [];
+  (day.groups || []).forEach((g, gIdx) => {
+    (g.steps || []).forEach((s, sIdx) => {
+      (s.timers || []).forEach((t, tIdx) => {
+        list.push({ gIdx, sIdx, tIdx, label: t.label, sec: t.sec, chain: !!t.chain });
+      });
+    });
+  });
+  return list;
+}
+
+function startStepTimer(gIdx, sIdx, tIdx) {
+  const day = dayList.find(d => d.id === state.selectedView);
+  if (!day) return;
+  const flat = getAllTimersFlat(day);
+  const idx = flat.findIndex(x => x.gIdx === gIdx && x.sIdx === sIdx && x.tIdx === tIdx);
+  if (idx === -1) return;
+  const cur = flat[idx];
+  const nxt = (cur.chain && flat[idx + 1]) ? flat[idx + 1] : null;
+  launchTimer(cur.label, cur.sec, nxt);
+}
+
+function launchTimer(label, sec, nextTimer) {
+  stopRinging();
+  clearInterval(timer.interval);
+  timer.label = label;
+  timer.remSec = sec;
+  timer.nextTimer = nextTimer;
+  timer.running = true;
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  }
+  timer.interval = setInterval(() => {
+    if (!timer.running) return;
+    timer.remSec--;
+    if (timer.remSec <= 0) {
+      timer.remSec = 0;
+      timer.running = false;
+      clearInterval(timer.interval);
+      triggerAlarm();
+    }
+    updateTimerUI();
+  }, 1000);
+  updateTimerUI();
+}
+
+function triggerAlarm() {
+  timer.ringing = true;
+  playBeep();
+  ringInterval = setInterval(playBeep, 1200);
+  if ("Notification" in window && Notification.permission === "granted") {
+    new Notification("GeroKitchen Pal タイマー終了", { body: timer.label });
+  }
+  updateTimerUI();
+}
+
+function stopRinging() {
+  timer.ringing = false;
+  clearInterval(ringInterval);
+  ringInterval = null;
+}
+
+function toggleTimerPause() {
+  if (timer.remSec <= 0) return;
+  timer.running = !timer.running;
+  updateTimerUI();
+}
+
+function handleTimerAction() {
+  if (timer.ringing) {
+    stopRinging();
+    if (timer.nextTimer) {
+      const day = dayList.find(d => d.id === state.selectedView);
+      const flat = day ? getAllTimersFlat(day) : [];
+      const idx = flat.findIndex(x => x.gIdx === timer.nextTimer.gIdx && x.sIdx === timer.nextTimer.sIdx && x.tIdx === timer.nextTimer.tIdx);
+      const following = (idx !== -1 && flat[idx].chain && flat[idx + 1]) ? flat[idx + 1] : null;
+      launchTimer(timer.nextTimer.label, timer.nextTimer.sec, following);
+      return;
+    }
+    timer.label = "完了";
+    updateTimerUI();
+    return;
+  }
+  if (timer.remSec === 0) {
+    launchTimer("クイックタイマー", 60, null);
+  } else {
+    timer.remSec += 60;
+    updateTimerUI();
+  }
+}
+
+function updateTimerUI() {
+  const bar = document.getElementById("timerBar");
+  const lbl = document.getElementById("tmrLabel");
+  const dig = document.getElementById("tmrDigits");
+  const pBtn = document.getElementById("tmrPauseBtn");
+  const aBtn = document.getElementById("tmrActionBtn");
+
+  bar.classList.toggle("ringing", timer.ringing);
+  const h = Math.floor(timer.remSec / 3600);
+  const m = Math.floor((timer.remSec % 3600) / 60);
+  const s = timer.remSec % 60;
+  dig.textContent = h > 0
+    ? `${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`
+    : `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+
+  if (timer.ringing) {
+    lbl.textContent = `🔔 終了: ${timer.label}` + (timer.nextTimer ? `（停止で次へ: ${timer.nextTimer.label}）` : "");
+    pBtn.style.display = "none";
+    aBtn.className = "t-btn danger";
+    aBtn.textContent = timer.nextTimer ? "停止 → 次へ" : "停止";
+    document.title = `🔔 ${timer.label} - GeroKitchen Pal`;
+  } else if (timer.remSec > 0) {
+    lbl.textContent = timer.label + (timer.nextTimer ? ` ⏭ 次: ${timer.nextTimer.label}` : "");
+    pBtn.style.display = "inline-block";
+    pBtn.textContent = timer.running ? "一時停止" : "再開";
+    aBtn.className = "t-btn primary";
+    aBtn.textContent = "＋1分";
+    document.title = `${dig.textContent} - GeroKitchen Pal`;
+  } else {
+    lbl.textContent = timer.label;
+    pBtn.style.display = "none";
+    aBtn.className = "t-btn primary";
+    aBtn.textContent = "＋1分";
+    document.title = "GeroKitchen Pal";
+  }
+}
+
+/* Wake Lock */
+let wakeLock = null;
+async function toggleWakeLock() {
+  const btn = document.getElementById("wakeBtn");
+  if (wakeLock) {
+    await wakeLock.release();
+    wakeLock = null;
+    btn.textContent = "点灯:OFF";
+    btn.classList.remove("active");
+  } else if ("wakeLock" in navigator) {
+    try {
+      wakeLock = await navigator.wakeLock.request("screen");
+      btn.textContent = "点灯:ON";
+      btn.classList.add("active");
+      wakeLock.addEventListener("release", () => {
+        wakeLock = null;
+        btn.textContent = "点灯:OFF";
+        btn.classList.remove("active");
+      });
+    } catch (e) {}
+  }
+}
+
+populateDropdown();
+reloadFromGitHub();
+</script>
+</body>
+</html>
