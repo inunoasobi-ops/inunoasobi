@@ -4,479 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>GeroKitchen</title>
-<style>
-  :root {
-    --bg: #0f1115;
-    --surface: #181b20;
-    --surface-2: #22262e;
-    --border: #2e3440;
-    --text: #eceff4;
-    --text-muted: #9aa5b4;
-    --accent: #e09f3e;
-    --accent-dim: rgba(224, 159, 62, 0.16);
-    --green: #4ade80;
-    --green-dim: rgba(74, 222, 128, 0.15);
-    --blue: #60a5fa;
-    --blue-dim: rgba(96, 165, 250, 0.15);
-    --red: #f87171;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100dvh;
-    background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
-    overflow: hidden;
-  }
-  #app {
-    width: 100%;
-    max-width: 100%;
-    height: 100dvh;
-    background: var(--bg);
-    display: flex;
-    flex-direction: column;
-    position: relative;
-  }
-  @media (min-width: 768px) {
-    body { background: #07080a; }
-    #app {
-      max-width: 560px;
-      margin: 0 auto;
-      border-left: 1px solid var(--border);
-      border-right: 1px solid var(--border);
-    }
-  }
-  /* Header */
-  header {
-    padding: 8px 10px 6px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    flex-shrink: 0;
-  }
-  .header-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    margin-bottom: 6px;
-  }
-  .logo-wrap {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .logo {
-    font-weight: 800;
-    font-size: 16px;
-    letter-spacing: 0.02em;
-    color: var(--accent);
-    white-space: nowrap;
-  }
-  .sync-badge {
-    font-size: 10px;
-    padding: 2px 5px;
-    border-radius: 4px;
-    background: var(--surface-2);
-    color: var(--text-muted);
-    border: 1px solid var(--border);
-  }
-  .sync-badge.ok { color: var(--green); border-color: rgba(74,222,128,0.4); }
-  .sync-badge.err { color: var(--red); border-color: rgba(248,113,113,0.4); }
-  .header-actions {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .icon-btn {
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    color: var(--text);
-    border-radius: 6px;
-    padding: 5px 7px;
-    font-size: 11px;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .icon-btn.active {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-  select#recipeSelect {
-    width: 100%;
-    background: var(--surface-2);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 7px 8px;
-    font-size: 13px;
-    font-weight: 600;
-    outline: none;
-  }
-  /* Progress */
-  .progress-wrap {
-    padding: 4px 10px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    flex-shrink: 0;
-  }
-  .progress-meta {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    color: var(--text-muted);
-    margin-bottom: 3px;
-  }
-  .progress-bar {
-    height: 4px;
-    background: var(--surface-2);
-    border-radius: 2px;
-    overflow: hidden;
-  }
-  .progress-fill {
-    height: 100%;
-    background: var(--accent);
-    width: 0%;
-    transition: width 0.2s;
-  }
-  /* 2 Tabs */
-  .tabs {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    flex-shrink: 0;
-  }
-  .tab-btn {
-    background: none;
-    border: none;
-    border-bottom: 2px solid transparent;
-    color: var(--text-muted);
-    padding: 9px 4px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .tab-btn.active {
-    color: var(--accent);
-    border-bottom-color: var(--accent);
-  }
-  /* Main Content */
-  main {
-    flex: 1;
-    overflow-y: auto;
-    padding: 8px 10px 76px;
-  }
-  .panel { display: none; }
-  .panel.active { display: block; }
-  /* Controls */
-  .control-box {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px;
-    margin-bottom: 8px;
-    font-size: 12px;
-  }
-  .control-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .chip-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 6px;
-  }
-  .chip {
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    color: var(--text-muted);
-    border-radius: 14px;
-    padding: 4px 9px;
-    font-size: 11px;
-    cursor: pointer;
-  }
-  .chip.on {
-    background: var(--accent-dim);
-    border-color: var(--accent);
-    color: var(--accent);
-    font-weight: 600;
-  }
-  /* Ingredients */
-  .sec-title {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--accent);
-    margin: 8px 0 4px;
-    display: flex;
-    justify-content: space-between;
-  }
-  .ing-list {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-  .ing-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 7px 8px;
-    font-size: 13px;
-    cursor: pointer;
-  }
-  .ing-item.next-up {
-    border-color: var(--accent);
-    background: var(--accent-dim);
-  }
-  .ing-item.done {
-    opacity: 0.42;
-    text-decoration: line-through;
-  }
-  .ing-left {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .ord-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    border-radius: 4px;
-    background: var(--surface-2);
-    color: var(--text-muted);
-    font-size: 10px;
-    font-weight: 700;
-    flex-shrink: 0;
-  }
-  .ing-item.next-up .ord-badge {
-    background: var(--accent);
-    color: #000;
-  }
-  .ing-amt {
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  .note-box {
-    margin-top: 6px;
-    padding: 6px 8px;
-    background: var(--surface-2);
-    border-radius: 6px;
-    font-size: 11px;
-    color: var(--text-muted);
-    line-height: 1.45;
-  }
-  /* Steps */
-  .step-group {
-    margin-bottom: 10px;
-  }
-  .group-header {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--blue);
-    background: var(--blue-dim);
-    padding: 4px 8px;
-    border-radius: 5px;
-    margin-bottom: 4px;
-  }
-  .step-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    padding: 8px;
-    margin-bottom: 4px;
-    display: flex;
-    gap: 8px;
-    align-items: flex-start;
-  }
-  .step-card.done {
-    opacity: 0.45;
-  }
-  .step-chk {
-    width: 18px;
-    height: 18px;
-    margin-top: 2px;
-    accent-color: var(--accent);
-    flex-shrink: 0;
-  }
-  .step-body {
-    flex: 1;
-    min-width: 0;
-  }
-  .step-text {
-    font-size: 13px;
-    line-height: 1.45;
-  }
-  .step-card.done .step-text {
-    text-decoration: line-through;
-  }
-  .step-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 5px;
-  }
-  .tmr-chip {
-    background: var(--surface-2);
-    border: 1px solid var(--accent);
-    color: var(--accent);
-    border-radius: 5px;
-    padding: 4px 8px;
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  /* Floating Timer */
-  .timer-bar {
-    position: absolute;
-    bottom: 0; left: 0; right: 0;
-    background: #14171d;
-    border-top: 1px solid var(--border);
-    padding: 7px 10px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    z-index: 20;
-  }
-  .timer-bar.ringing {
-    background: #3b1818;
-    border-top-color: var(--red);
-    animation: pulse 0.8s infinite alternate;
-  }
-  @keyframes pulse { from { opacity: 0.85; } to { opacity: 1; } }
-  .timer-info { min-width: 0; flex: 1; }
-  .timer-label {
-    font-size: 11px;
-    color: var(--text-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .timer-digits {
-    font-size: 20px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    color: var(--text);
-    line-height: 1.1;
-  }
-  .timer-btns {
-    display: flex;
-    gap: 5px;
-    flex-shrink: 0;
-  }
-  .t-btn {
-    border: 1px solid var(--border);
-    background: var(--surface-2);
-    color: var(--text);
-    border-radius: 6px;
-    padding: 7px 10px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .t-btn.primary { background: var(--accent); color: #000; border-color: var(--accent); }
-  .t-btn.danger { background: var(--red); color: #000; border-color: var(--red); }
-  /* Modal */
-  .modal-bg {
-    position: absolute;
-    inset: 0;
-    background: rgba(0,0,0,0.78);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 12px;
-    z-index: 40;
-  }
-  .modal-bg.open { display: flex; }
-  .modal {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px;
-    width: 100%;
-    max-height: 90dvh;
-    overflow-y: auto;
-  }
-  .modal h3 { margin: 0 0 8px; font-size: 14px; color: var(--accent); display: flex; justify-content: space-between; align-items: center; }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
-  label.fld { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 6px; }
-  input[type="number"], input[type="text"], input[type="password"], textarea {
-    width: 100%;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    color: var(--text);
-    border-radius: 6px;
-    padding: 6px 8px;
-    font-size: 12px;
-    margin-top: 3px;
-  }
-  textarea { min-height: 105px; font-family: inherit; line-height: 1.45; }
-  .btn-row { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
-  .full-btn {
-    width: 100%;
-    background: var(--accent);
-    color: #000;
-    border: none;
-    border-radius: 6px;
-    padding: 8px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    margin-top: 4px;
-  }
-  .sub-btn {
-    background: var(--surface-2);
-    color: var(--text);
-    border: 1px solid var(--border);
-  }
-  .danger-btn {
-    background: rgba(248, 113, 113, 0.15);
-    color: var(--red);
-    border: 1px solid var(--red);
-  }
-  .mode-switch {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 4px;
-    margin-bottom: 8px;
-  }
-  .mode-btn {
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    color: var(--text-muted);
-    padding: 6px 4px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .mode-btn.active {
-    background: var(--accent-dim);
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-  .status-msg {
-    font-size: 11px;
-    margin-top: 6px;
-    padding: 6px 8px;
-    border-radius: 6px;
-    background: var(--surface-2);
-    color: var(--text-muted);
-    display: none;
-  }
-</style>
+<link rel="stylesheet" href="./common.css">
 </head>
 <body>
 <div id="app">
@@ -484,46 +12,45 @@
     <div class="header-top">
       <div class="logo-wrap">
         <div class="logo">GeroKitchen</div>
+        <a class="nav-link" href="./palsystem.html">📅 日ごと版へ</a>
         <span class="sync-badge" id="syncBadge" onclick="reloadFromGitHub()" title="タップで再読込">読込中</span>
       </div>
       <div class="header-actions">
-        <button class="icon-btn" id="wakeBtn" onclick="toggleWakeLock()">点灯:OFF</button>
+        <button class="icon-btn" id="wakeBtn" onclick="GeroCommon.toggleWakeLock('wakeBtn')">点灯:OFF</button>
         <button class="icon-btn" onclick="openCalc()">水温</button>
-        <button class="icon-btn" onclick="resetChecks()">リセット</button>
+        <button class="icon-btn" onclick="resetStepChecks()">リセット</button>
         <button class="icon-btn" onclick="openEditor('edit')">✎ 編集/DB</button>
       </div>
     </div>
-    <select id="recipeSelect" onchange="onRecipeChange()"></select>
+    <select id="recipeSelect" class="main-select" onchange="onRecipeChange()"></select>
   </header>
 
-  <div class="progress-wrap">
-    <div class="progress-meta">
-      <span id="progText">進捗 0/0</span>
+  <div class="schedule-bar">
+    <div class="schedule-top">
+      <div class="time-mode-group">
+        <button class="tm-btn active" id="modeStartBtn" onclick="setTimeSpecMode('start')">開始時間</button>
+        <button class="tm-btn" id="modeEndBtn" onclick="setTimeSpecMode('end')">完了時間</button>
+      </div>
+      <div class="time-controls">
+        <input type="time" id="specTimeInput" class="time-in" value="17:00" onchange="onSpecTimeInput(this.value)">
+        <button class="now-btn" onclick="setNowTime()">Now</button>
+      </div>
+    </div>
+    <div class="schedule-sub">
+      <span id="scheduleSummary">開始 17:00</span>
       <span id="timeHint">目安: -</span>
     </div>
-    <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
   </div>
 
   <div class="tabs">
-    <button class="tab-btn active" data-tab="ing" onclick="switchTab('ing')">材料・配合</button>
-    <button class="tab-btn" data-tab="steps" onclick="switchTab('steps')">手順・タイマー</button>
+    <button class="tab-btn active" data-tab="steps" onclick="switchTab('steps')">手順</button>
+    <button class="tab-btn" data-tab="ing" onclick="switchTab('ing')">材料</button>
   </div>
 
   <main>
-    <div id="tab-ing" class="panel active"></div>
-    <div id="tab-steps" class="panel"></div>
+    <div id="tab-steps" class="panel active"></div>
+    <div id="tab-ing" class="panel"></div>
   </main>
-
-  <div class="timer-bar" id="timerBar">
-    <div class="timer-info">
-      <div class="timer-label" id="tmrLabel">タイマー待機中</div>
-      <div class="timer-digits" id="tmrDigits">00:00</div>
-    </div>
-    <div class="timer-btns">
-      <button class="t-btn" id="tmrPauseBtn" onclick="toggleTimerPause()" style="display:none;">一時停止</button>
-      <button class="t-btn primary" id="tmrActionBtn" onclick="handleTimerAction()">＋1分</button>
-    </div>
-  </div>
 
   <!-- Water Temp Modal -->
   <div class="modal-bg" id="calcModal" onclick="if(event.target===this)closeCalc()">
@@ -548,7 +75,7 @@
     </div>
   </div>
 
-  <!-- Recipe Edit / Create / GitHub DB Settings Modal -->
+  <!-- Recipe Edit / JSON Import / GitHub DB Settings Modal -->
   <div class="modal-bg" id="editorModal" onclick="if(event.target===this)closeEditor()">
     <div class="modal">
       <h3>
@@ -557,7 +84,7 @@
       </h3>
       <div class="mode-switch">
         <button class="mode-btn active" id="modeEditBtn" onclick="setEditorMode('edit')">表示中を編集</button>
-        <button class="mode-btn" id="modeNewBtn" onclick="setEditorMode('new')">＋新規作成</button>
+        <button class="mode-btn" id="modeImportBtn" onclick="setEditorMode('import')">📥 JSON取込</button>
         <button class="mode-btn" id="modeDbBtn" onclick="setEditorMode('db')">⚙ GitHub DB設定</button>
       </div>
 
@@ -581,7 +108,7 @@
         <label class="fld">材料（1行1品：「材料名 分量」の形式）
           <textarea id="edIngText" placeholder="水 200g&#10;強力粉 250g&#10;塩 5g"></textarea>
         </label>
-        <label class="fld">手順（1行1工程。時間表記「◯分」「◯秒」「◯時間」からタイマー自動生成）
+        <label class="fld">手順（1行1工程。「◯分」「◯秒」「◯時間」からタイマー自動生成）
           <textarea id="edStepText" placeholder="1. 混ぜて20分置く&#10;2. 250度で8分焼く"></textarea>
         </label>
         <div style="font-size:10px;color:var(--text-muted);margin-bottom:6px;" id="edCustomNotice"></div>
@@ -592,9 +119,23 @@
         <button class="full-btn danger-btn" id="edDeleteBtn" onclick="deleteRecipe()" style="margin-top:6px;">このレシピを削除</button>
       </div>
 
+      <div id="jsonImportArea" style="display:none;">
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.45;margin-bottom:6px;">
+          完全保存版レシピ（<code>recipes.json</code>）用のJSONを貼り付けるかファイル選択すると、既存レシピを保持したまま追加・上書きしてGitHub DBへ保存します。
+        </div>
+        <input type="file" id="jsonImportFile" accept=".json,.txt" onchange="handleJsonFileSelect(event)" style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">
+        <label class="fld">レシピJSON貼り付け（1件オブジェクト { ... } または配列 [ ... ]）
+          <textarea id="jsonImportText" placeholder='{"id":"new_recipe","cat":"パン・生地","name":"料理名","timeHint":"約30分","sections":[...],"groups":[...]}'></textarea>
+        </label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <button class="full-btn sub-btn" onclick="closeEditor()">キャンセル</button>
+          <button class="full-btn" id="jsonImportExecBtn" onclick="executeJsonImport()">JSONを取込（DB保存）</button>
+        </div>
+      </div>
+
       <div id="dbConfigArea" style="display:none;">
         <div style="font-size:11px;color:var(--text-muted);line-height:1.45;margin-bottom:8px;">
-          GitHub上の <code>recipes.json</code> をDBとして使用します。閲覧だけなら設定不要です。スマホから編集・新規保存して全員の画面へ同期したい場合のみ、Fine-grained Token（Contents: Read &amp; Write）を入力してください。
+          GitHub上の <code>recipes.json</code> をDBとして使用します。閲覧だけなら設定不要です。編集・取込結果を全端末へ同期したい場合のみTokenを入力してください。
         </div>
         <div class="grid-2">
           <label class="fld">GitHubユーザー名
@@ -626,12 +167,13 @@
   </div>
 </div>
 
+<script src="./common.js"></script>
 <script>
 const FALLBACK_RECIPES = [
   {
     "id": "hard_coupe",
     "cat": "パン・生地",
-    "name": "🥖ハードパンクッペ（250gカスタム）",
+    "name": "🥖ハードパンクッペ",
     "timeHint": "作業25分＋冷蔵一晩",
     "isCoupeCustom": true,
     "notes": "総粉量250g固定。副材料ONで準強力粉から差し引き、吸水（加水率）を自動加算。クルミ＆クランベリーも統合切替可能。",
@@ -640,7 +182,7 @@ const FALLBACK_RECIPES = [
         "title": "1. ミキシング・パンチ（30分×3回）",
         "steps": [
           {
-            "text": "イースト以外の材料（粉類・水・塩・モルト）をすべて混ぜ合わせる。",
+            "text": "準強力粉・全粒粉・ライ麦粉・マルチシリアル（合計250g）、水（175g〜204g）、塩4.5g、モルトパウダー0.5gをすべて混ぜ合わせる。",
             "timers": [
               {
                 "label": "パンチ1回目まで",
@@ -650,7 +192,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "1回目パンチ（30分後）：イーストを投入して混ぜ込む。",
+            "text": "1回目パンチ（30分後）：ドライイースト1gを投入して生地250g分に混ぜ込む。",
             "timers": [
               {
                 "label": "パンチ2回目まで",
@@ -660,7 +202,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "2回目パンチ（さらに30分後）：生地を畳む。",
+            "text": "2回目パンチ（さらに30分後）：生地（粉量250g分）を畳む。",
             "timers": [
               {
                 "label": "パンチ3回目まで",
@@ -670,7 +212,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "3回目パンチ（さらに30分後）：具材ありの場合はここで優しく混ぜ込む。"
+            "text": "3回目パンチ（さらに30分後）：具材ありの場合はクルミ30g・ドライクランベリー45gを生地250g分に優しく混ぜ込む。"
           }
         ]
       },
@@ -678,7 +220,7 @@ const FALLBACK_RECIPES = [
         "title": "2. 一次発酵・復温・成形",
         "steps": [
           {
-            "text": "冷蔵庫で一晩一次発酵させ、取り出して常温で2時間復温する。",
+            "text": "生地（粉量250g分）を冷蔵庫で一晩一次発酵させ、取り出して常温で2時間復温する。",
             "timers": [
               {
                 "label": "常温復温 2時間",
@@ -687,7 +229,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "切り分けて丸め、15分ベンチタイムをとる。",
+            "text": "生地（粉量250g分）を切り分けて丸め、15分ベンチタイムをとる。",
             "timers": [
               {
                 "label": "ベンチ 15分",
@@ -696,7 +238,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "ラグビーボール状（なまこ形）に成形する。"
+            "text": "分割した生地（粉量250g分）をラグビーボール状（なまこ形）に成形する。"
           }
         ]
       },
@@ -704,7 +246,7 @@ const FALLBACK_RECIPES = [
         "title": "3. 二次発酵・焼成",
         "steps": [
           {
-            "text": "30分置いて二次発酵させ、打ち粉をしてクープを入れる。",
+            "text": "成形した生地（粉量250g分）を30分置いて二次発酵させ、打ち粉適量をしてクープを入れる。",
             "timers": [
               {
                 "label": "二次発酵 30分",
@@ -739,7 +281,7 @@ const FALLBACK_RECIPES = [
   {
     "id": "pizza_biga",
     "cat": "パン・生地",
-    "name": "🍕ピッツァ（ビガ法・175g）",
+    "name": "🍕ピッツァ",
     "timeHint": "熟成約40〜70時間 / 焼成2分",
     "isPizzaCustom": true,
     "notes": "配合：キタノカオリ50%・トラディショナル50% / 最終加水80％ / 捏ね上げ目標22〜24℃以下 / モルト省略 / 本捏ねイースト0.1%",
@@ -748,10 +290,10 @@ const FALLBACK_RECIPES = [
         "title": "1. ビガ仕込み（前日）",
         "steps": [
           {
-            "text": "水にイーストを溶かし均一なイースト水を作る。"
+            "text": "水（1玉50ml）にイースト（1玉0.2g）を溶かし均一なイースト水を作る。"
           },
           {
-            "text": "粉（キタノカオリ50%・トラディショナル50%）にイースト水を加え、ミキサーで2〜3分こねる。",
+            "text": "キタノカオリ（1玉50g）・トラディショナル（1玉50g）にイースト水（水1玉50ml＋イースト1玉0.2g）を加え、ミキサーで2〜3分こねる。",
             "timers": [
               {
                 "label": "ミキサー捏ね 2.5分",
@@ -760,7 +302,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "ピンポン玉サイズに分割してタッパーへ入れ、密閉して常温で2時間発酵させる。",
+            "text": "こねたビガ生地（粉1玉100g＋水1玉50ml分）をピンポン玉サイズに分割してタッパーへ入れ、密閉して常温で2時間発酵させる。",
             "timers": [
               {
                 "label": "ビガ常温発酵 2時間",
@@ -769,7 +311,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "野菜室（6〜8度）で16〜20時間発酵させる（全体が1.5〜1.8倍まで）。"
+            "text": "タッパーのビガ生地全量を野菜室（6〜8度）で16〜20時間発酵させる（全体が1.5〜1.8倍まで）。"
           }
         ]
       },
@@ -777,10 +319,10 @@ const FALLBACK_RECIPES = [
         "title": "2. 本捏ね",
         "steps": [
           {
-            "text": "初期水に本捏ねイーストを溶かしてからボウルへ入れる。"
+            "text": "初期水（1玉11.5ml）に本捏ねイースト（1玉0.1g）を溶かしてからボウルへ入れる。"
           },
           {
-            "text": "ビガをちぎり加え、低速3〜4分でほぐす。",
+            "text": "ビガ全量をちぎり加え、低速3〜4分でほぐす。",
             "timers": [
               {
                 "label": "低速ほぐし 3.5分",
@@ -789,7 +331,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "中速で差水を5〜6回に分けて吸水させ、最後の差水前に塩を加え捏ね上げる（グルテンが繊細なため捏ねすぎ注意）。"
+            "text": "中速で差水（1玉18.5ml）を5〜6回に分けて吸水させ、最後の差水前に塩（1玉2.8g）を加え捏ね上げる。"
           }
         ]
       },
@@ -797,7 +339,7 @@ const FALLBACK_RECIPES = [
         "title": "3. フロアタイム・低温熟成",
         "steps": [
           {
-            "text": "室温で30〜60分フロアタイム（20〜30分後に軽くコイルフォールド1回）。",
+            "text": "本捏ね生地全量を室温で30〜60分フロアタイム（20〜30分後に軽くコイルフォールド1回）。",
             "timers": [
               {
                 "label": "コイルフォールドまで 25分",
@@ -815,7 +357,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "冷蔵で12〜24時間低温熟成させる。"
+            "text": "丸めた生地（1玉175g）を冷蔵で12〜24時間低温熟成させる。"
           }
         ]
       },
@@ -823,7 +365,7 @@ const FALLBACK_RECIPES = [
         "title": "4. 復温・成形・焼成",
         "steps": [
           {
-            "text": "焼成2〜2.5時間前に復温する（18〜20度）。",
+            "text": "生地（1玉175g）を焼成2〜2.5時間前に復温する（18〜20度）。",
             "timers": [
               {
                 "label": "復温 2時間",
@@ -832,10 +374,10 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "直径20cm（耳1.2cm）に成形し、予熱済み450度オーブンに投入する。"
+            "text": "生地（1玉175g）を直径20cm（耳1.2cm）に成形し、予熱済み450度オーブンに投入する。"
           },
           {
-            "text": "90秒焼成 → 反転して残り30秒（計2分）焼成する。",
+            "text": "生地（1玉175g）を90秒焼成 → 反転して残り30秒（計2分）焼成する。",
             "timers": [
               {
                 "label": "前半 90秒",
@@ -910,10 +452,10 @@ const FALLBACK_RECIPES = [
         "title": "1. オートリーズ・捏ね",
         "steps": [
           {
-            "text": "7のオリーブ油に8の乾燥ハーブをあらかじめ混ぜておく。"
+            "text": "オリーブ油30gに乾燥ハーブ（小匙2〜4）をあらかじめ混ぜておく。"
           },
           {
-            "text": "1〜3をミキサーに入れ低速で混ぜ、20分オートリーズをとる。",
+            "text": "水480g・春よ恋540g・ライ麦粉60gをミキサーに入れ低速で混ぜ、20分オートリーズをとる。",
             "timers": [
               {
                 "label": "オートリーズ 20分",
@@ -922,10 +464,10 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "4〜6を加え中速で回し、薄く透けるしっかりとした膜ができるまで捏ねる。"
+            "text": "塩12g・砂糖20g・イースト6gを加え中速で回し、薄く透けるしっかりとした膜ができるまで捏ねる。"
           },
           {
-            "text": "ハーブを混ぜた7を一気に投入し、ツヤが出てなめらかにまとまるまで捏ね上げる。"
+            "text": "乾燥ハーブを混ぜたオリーブ油30gを一気に投入し、ツヤが出てなめらかにまとまるまで捏ね上げる。"
           }
         ]
       },
@@ -933,7 +475,7 @@ const FALLBACK_RECIPES = [
         "title": "2. 発酵・成形・焼成",
         "steps": [
           {
-            "text": "35度で40〜50分一次発酵させる。",
+            "text": "捏ね上げた生地全量を35度で40〜50分一次発酵させる。",
             "timers": [
               {
                 "label": "一次発酵 45分",
@@ -942,19 +484,19 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "優しく一度折りたたみ、シートを敷いた1斤食パン型に入れて広げる。"
+            "text": "生地全量を優しく一度折りたたみ、シートを敷いた1斤食パン型に入れて広げる。"
           },
           {
-            "text": "35度で型の6〜7割の高さになるまで二次発酵させる。"
+            "text": "1斤食パン型の生地（粉600g・水480g分）を35度で型の6〜7割の高さになるまで二次発酵させる。"
           },
           {
-            "text": "天板を入れた状態でオーブンを300度に予熱する。"
+            "text": "天板を入れた状態でオーブンを300度に予熱する（1斤食パン型1本分）。"
           },
           {
-            "text": "生地表面にたっぷりのオイルをかけ、指で底まで穴を開け岩塩を振る。"
+            "text": "生地表面にオリーブ油適量（または追加オイル）をかけ、指で底まで穴を開け岩塩適量を振る。"
           },
           {
-            "text": "230度に下げたオーブンの熱い天板に型を乗せ、20〜25分焼き上げる。",
+            "text": "230度に下げたオーブンの熱い天板に1斤食パン型を乗せ、20〜25分焼き上げる。",
             "timers": [
               {
                 "label": "焼成 22分",
@@ -1029,7 +571,7 @@ const FALLBACK_RECIPES = [
         "title": "1. 捏ね・一次発酵",
         "steps": [
           {
-            "text": "パンケースにラード以外を入れ生地コースで開始する。",
+            "text": "パンケースに水244g・強力粉300g・準強力粉75g・砂糖22.5g・はちみつ15g・スキムミルク15g・塩6g・イースト4.5gを入れ生地コースで開始する。",
             "timers": [
               {
                 "label": "ラード投入まで 8分",
@@ -1038,10 +580,10 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "5〜10分後に柔らかいラードを投入する。"
+            "text": "5〜10分後に柔らかいラード22.5gを投入する。"
           },
           {
-            "text": "1時間程度一次発酵させる。",
+            "text": "生地全量を1時間程度一次発酵させる。",
             "timers": [
               {
                 "label": "一次発酵 60分",
@@ -1055,7 +597,7 @@ const FALLBACK_RECIPES = [
         "title": "2. 分割・二次発酵・焼成",
         "steps": [
           {
-            "text": "6等分し丸めて15分休ませる。",
+            "text": "生地全量を6等分し丸めて15分休ませる。",
             "timers": [
               {
                 "label": "ベンチ 15分",
@@ -1064,10 +606,10 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "楕円に伸ばし手前に巻いて棒状にし天板に並べる。"
+            "text": "6等分した生地を楕円に伸ばし手前に巻いて棒状にし天板に並べる。"
           },
           {
-            "text": "40度で60分程度二次発酵させ、焼く直前に霧吹きする。",
+            "text": "棒状にした6本を40度で60分程度二次発酵させ、焼く直前に水で霧吹きする。",
             "timers": [
               {
                 "label": "二次発酵 60分",
@@ -1091,7 +633,7 @@ const FALLBACK_RECIPES = [
   {
     "id": "shokupan_nakadane",
     "cat": "パン・生地",
-    "name": "🍞食パン（中種70％法・二斤）",
+    "name": "🍞食パン",
     "timeHint": "約3時間30分",
     "notes": "中種捏ね上げ24〜25度 / 本捏ね捏ね上げ27度",
     "sections": [
@@ -1171,7 +713,7 @@ const FALLBACK_RECIPES = [
         "title": "1. 中種仕込み",
         "steps": [
           {
-            "text": "低速2〜3分で混ぜて丸める。",
+            "text": "水210ml・強力粉350g・イースト6gを低速2〜3分で混ぜて丸める。",
             "timers": [
               {
                 "label": "低速ミキシング 2.5分",
@@ -1180,7 +722,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "27〜28度で90〜120分発酵させ、3〜3.5倍になり中心が凹んだら完了。",
+            "text": "丸めた中種全量（粉350g＋水210ml＋イースト6g分）を27〜28度で90〜120分発酵させ、3〜3.5倍になり中心が凹んだら完了。",
             "timers": [
               {
                 "label": "中種発酵 90分",
@@ -1194,7 +736,7 @@ const FALLBACK_RECIPES = [
         "title": "2. 本捏ね",
         "steps": [
           {
-            "text": "中種を6〜8個にちぎり水とボウルへ入れ、バター以外を加え低速2〜3分馴染ませる。"
+            "text": "中種全量を6〜8個にちぎり、水115ml・強力粉150g・きび糖20g・塩10g・スキムミルク36g・はちみつ35g・イースト2gとボウルへ入れ低速2〜3分馴染ませる。"
           },
           {
             "text": "中速5〜8分でしっかり捏ねる。",
@@ -1206,7 +748,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "バターを加え薄い膜が張るまで捏ねる。"
+            "text": "無塩バター30gを加え薄い膜が張るまで捏ねる。"
           }
         ]
       },
@@ -1214,7 +756,7 @@ const FALLBACK_RECIPES = [
         "title": "3. フロアタイム・成形・焼成",
         "steps": [
           {
-            "text": "27〜28度で20〜30分フロアタイム。",
+            "text": "本捏ね生地全量（合計粉500g・水325ml分）を27〜28度で20〜30分フロアタイム。",
             "timers": [
               {
                 "label": "フロアタイム 25分",
@@ -1223,7 +765,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "4等分にし丸めて15〜20分ベンチタイム。",
+            "text": "生地全量を4等分にし丸めて15〜20分ベンチタイム。",
             "timers": [
               {
                 "label": "ベンチ 15分",
@@ -1232,13 +774,13 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "三つ折りにして巻き、1斤型2個に各2玉詰める。"
+            "text": "4玉それぞれを三つ折りにして巻き、1斤型2個に各2玉詰める。"
           },
           {
-            "text": "32〜35度で型の8〜9分目まで二次発酵させる。"
+            "text": "1斤型2個を32〜35度で型の8〜9分目まで二次発酵させる。"
           },
           {
-            "text": "190度で25〜30分焼成する。",
+            "text": "1斤型2個を190度で25〜30分焼成する。",
             "timers": [
               {
                 "label": "焼成 28分",
@@ -1253,7 +795,7 @@ const FALLBACK_RECIPES = [
   {
     "id": "tortilla",
     "cat": "パン・生地",
-    "name": "🌮フラワートルティーヤ（高加水80%）",
+    "name": "🌮フラワートルティーヤ",
     "timeHint": "作業20分＋休ませ",
     "notes": "水分＋油脂＝対粉80%（水60%＋油脂20%：ラード45g＋オリーブ油45g半々） / 塩分約1.6%",
     "sections": [
@@ -1293,19 +835,19 @@ const FALLBACK_RECIPES = [
         "title": "1. 捏ね・熟成",
         "steps": [
           {
-            "text": "ボウルに粉と塩を入れ泡立て器等でよく混ぜる。"
+            "text": "ボウルに準強力粉450gと塩7.3gを入れ泡立て器等でよく混ぜる。"
           },
           {
-            "text": "ラード45gとオリーブ油45gを加え、指先で擦り合わせ粉になじませる（しっとりしたそぼろ状まで）。"
+            "text": "ラード45gとオリーブ油45gを加え、指先で擦り合わせ準強力粉450gになじませる。"
           },
           {
             "text": "水270mlを加え粉気がなくなるまでヘラ等で混ぜ合わせる。"
           },
           {
-            "text": "タッパーに移しストレッチ＆フォールドでまとめる（伸ばして畳んでパンチを数回／HB可）。"
+            "text": "生地全量をタッパーに移しストレッチ＆フォールドでまとめる。"
           },
           {
-            "text": "密閉し室温で休ませる（または冷蔵庫で一晩熟成）。",
+            "text": "生地全量を密閉し室温で休ませる（または冷蔵庫で一晩熟成）。",
             "timers": [
               {
                 "label": "室温休ませ 30分",
@@ -1319,13 +861,13 @@ const FALLBACK_RECIPES = [
         "title": "2. 分割・成形・焼成",
         "steps": [
           {
-            "text": "冷蔵庫で寝かせた場合は室温に戻し生地を緩める。"
+            "text": "冷蔵庫で寝かせた場合は生地全量を室温に戻し緩める。"
           },
           {
-            "text": "食べやすい大きさに分割し丸め、打ち粉（またはオーブンシート）を使い薄く伸ばす（トルティーヤプレス推奨）。"
+            "text": "生地全量を食べやすい大きさに分割し丸め、打ち粉適量（またはオーブンシート）を使い薄く伸ばす。"
           },
           {
-            "text": "熱したフライパン等で両面に焼き色がつくまで短時間で焼き上げる。"
+            "text": "分割した生地（準強力粉450g・水270ml・ラード45g・オリーブ油45g分）を熱したフライパン等で両面に焼き色がつくまで短時間で焼き上げる。"
           }
         ]
       }
@@ -1358,7 +900,7 @@ const FALLBACK_RECIPES = [
         "title": "火入れ手順",
         "steps": [
           {
-            "text": "15分前に表面の水分を拭き取り、フライパンを煙が出るまで加熱する。",
+            "text": "15分前にステーキ肉表面の水分を拭き取り、フライパンを煙が出るまで加熱する。",
             "timers": [
               {
                 "label": "事前準備 15分",
@@ -1367,7 +909,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "焼く直前に塩胡椒を振り、脂身を押し当て牛脂を出す。"
+            "text": "焼く直前に塩胡椒をたっぷり振り、ステーキ肉（1枚分・適量）の脂身を押し当て牛脂を出す。"
           },
           {
             "text": "強火で片面1分半 → 裏返して1分半 → 側面・上を30秒焼く。",
@@ -1424,7 +966,7 @@ const FALLBACK_RECIPES = [
         "title": "火入れ手順",
         "steps": [
           {
-            "text": "予熱したあとに直火で両面を2分半ずつ焼き上げる。",
+            "text": "予熱したあとに直火でステーキ肉の両面を2分半ずつ焼き上げる。",
             "timers": [
               {
                 "label": "表面 2分30秒",
@@ -1439,7 +981,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "間接焼きにして中心温度を55度まで温める。"
+            "text": "間接焼きにしてステーキ肉（1.5cm・1枚分）の中心温度を55度まで温める。"
           }
         ]
       }
@@ -1472,7 +1014,7 @@ const FALLBACK_RECIPES = [
         "title": "火入れ手順",
         "steps": [
           {
-            "text": "肉に塩胡椒し間接焼き120度で30分火入れする。",
+            "text": "厚切りステーキ肉に塩胡椒適量を振り、間接焼き120度で30分火入れする。",
             "timers": [
               {
                 "label": "前半間接焼き 30分",
@@ -1482,7 +1024,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "後半30分は燻製にして火入れし、取り出して再度塩胡椒する。",
+            "text": "後半30分は燻製にして火入れし、取り出して再度塩胡椒適量を振る。",
             "timers": [
               {
                 "label": "後半燻製 30分",
@@ -1531,7 +1073,7 @@ const FALLBACK_RECIPES = [
         "title": "低温調理",
         "steps": [
           {
-            "text": "55度で8時間じっくりと低温調理する。",
+            "text": "牛ブロック肉（1塊・適量）を55度で8時間じっくりと低温調理する。",
             "timers": [
               {
                 "label": "低温調理 8時間",
@@ -1540,7 +1082,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "調理後に塩で味付けをし、表面は焼かずに仕上げる。"
+            "text": "調理後の牛ブロック肉に塩適量を振って味付けをし、表面は焼かずに仕上げる。"
           }
         ]
       }
@@ -1593,7 +1135,7 @@ const FALLBACK_RECIPES = [
         "title": "低温放置・煮込み",
         "steps": [
           {
-            "text": "70度の環境で8〜20時間置いておく。",
+            "text": "豚バラ肉（1塊・適量）を70度の環境で8〜20時間置いておく。",
             "timers": [
               {
                 "label": "70℃放置 8時間",
@@ -1602,7 +1144,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "調味料をすべて鍋に入れて落し蓋をして2時間煮る。",
+            "text": "水400ml・醤油大さじ2・みりん大さじ2・砂糖大さじ1・酒適量をすべて鍋に入れて豚バラ肉と落し蓋をし、2時間煮る。",
             "timers": [
               {
                 "label": "煮込み 2時間",
@@ -1636,7 +1178,7 @@ const FALLBACK_RECIPES = [
         "title": "火入れ手順",
         "steps": [
           {
-            "text": "芯温65度で30分キープしてしっかりと温める。",
+            "text": "鶏肉を芯温65度で30分キープしてしっかりと温める。",
             "timers": [
               {
                 "label": "芯温65℃キープ 30分",
@@ -1645,7 +1187,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "230度のオーブンで12分間焼き上げる。",
+            "text": "鶏肉を230度のオーブンで12分間焼き上げる。",
             "timers": [
               {
                 "label": "オーブン焼成 12分",
@@ -1660,7 +1202,7 @@ const FALLBACK_RECIPES = [
   {
     "id": "weber_brisket",
     "cat": "肉・火入れ",
-    "name": "🔥Weber本格ブリスケット（和牛4kg）",
+    "name": "🔥Weber本格ブリスケット",
     "timeHint": "約12〜14時間＋前日仕込み",
     "notes": "ソース: いぬのあそびブログ準拠 / 和牛推奨 / チップ: ヒッコリー / 炭: Weberチャコールブリケット",
     "sections": [
@@ -1710,10 +1252,10 @@ const FALLBACK_RECIPES = [
         "title": "1. 前日：トリミング・ラブ",
         "steps": [
           {
-            "text": "裏面の牛脂を全て削り平らにし、表面の脂は5mm厚残す。サイドの薄い肉は切り落とす（端肉・脂はビーフタローや挽肉へ）。"
+            "text": "和牛ブリスケット1塊（4kg目安）の裏面の牛脂を全て削り平らにし、表面の脂は5mm厚残す。サイドの薄い肉は切り落とす。"
           },
           {
-            "text": "全体にマスタードまたはオリーブ油を塗り、ドライラブ（または塩胡椒）を側面まで満遍なく振り冷蔵保管する。"
+            "text": "和牛ブリスケット1塊全体にマスタードまたはオリーブ油適量を塗り、ドライラブ（または塩胡椒）適量を側面まで満遍なく振り冷蔵保管する。"
           }
         ]
       },
@@ -1721,10 +1263,10 @@ const FALLBACK_RECIPES = [
         "title": "2. 当日0h：火おこし・セットアップ",
         "steps": [
           {
-            "text": "肉を冷蔵庫から出し常温へ。スモークチップを水に浸す。"
+            "text": "和牛ブリスケット1塊を冷蔵庫から出し常温へ。スモークチップ適量を水に浸す。"
           },
           {
-            "text": "片側にチャーバスケット＋未着火の炭10個を並べ、反対側に水入りドリップパンを置く（ツーゾーンファイア）。"
+            "text": "片側にチャーバスケット＋未着火の炭10個を並べ、反対側に水適量の入ったドリップパンを置く。"
           },
           {
             "text": "スターターで炭5〜10個に着火し10分放置。赤くなったら端へ投入し、下弁全開・上弁微開にする。",
@@ -1741,10 +1283,10 @@ const FALLBACK_RECIPES = [
         "title": "3. 1〜7h：120℃スモーク（芯温70℃まで）",
         "steps": [
           {
-            "text": "ドリップパン上に肉と温度計をセットし、湿らせたヒッコリーチップと牛脂（タロー抽出用）を置く。"
+            "text": "ドリップパン上に和牛ブリスケット1塊と温度計をセットし、湿らせたヒッコリーチップ適量と牛脂適量を置く。"
           },
           {
-            "text": "庫内120度を維持し芯温70度まで加熱。1時間おきにアップルサイダーまたは水をスプレーする。",
+            "text": "庫内120度を維持し芯温70度まで加熱。1時間おきにアップルサイダーまたは水適量をスプレーする。",
             "timers": [
               {
                 "label": "保湿スプレー間隔 60分",
@@ -1758,13 +1300,13 @@ const FALLBACK_RECIPES = [
         "title": "4. 8〜10h：テキサスクラッチ（芯温96℃まで）",
         "steps": [
           {
-            "text": "芯温60後半〜70度（スタール帯）で取り出し、必要に応じて炭を補充する。"
+            "text": "芯温60後半〜70度で和牛ブリスケット1塊（4kg目安）を取り出し、必要に応じて炭（数個）を追加する。"
           },
           {
-            "text": "ビーフタローを塗った厚手アルミホイルに肉を乗せ、表面にもタローとアップルビネガーを噴射してタイトに包む。"
+            "text": "ビーフタロー適量を塗った厚手アルミホイルに和牛ブリスケット1塊を乗せ、表面にもタロー適量とアップルビネガー適量を噴射してタイトに包む。"
           },
           {
-            "text": "上下の空気弁を全開にし庫内180度で芯温96度まで加熱。温度計が溶けたバターのようにスッと刺されば完了。"
+            "text": "上下の空気弁を全開にし庫内180度で和牛ブリスケット1塊（4kg目安）を芯温96度まで加熱する。"
           }
         ]
       },
@@ -1772,7 +1314,7 @@ const FALLBACK_RECIPES = [
         "title": "5. 11〜14h：レスト・切り分け",
         "steps": [
           {
-            "text": "空気弁を全て閉めて消火し、コンロ内（または60度保温）で2〜3時間レストさせる。",
+            "text": "空気弁を全て閉めて消火し、和牛ブリスケット1塊（4kg目安）をコンロ内（または60度保温）で2〜3時間レストさせる。",
             "timers": [
               {
                 "label": "レスト 2時間",
@@ -1781,7 +1323,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "繊維に垂直に鉛筆の太さでスライス（ポイント部は繊維方向が変わるため水平スライスへ切替）。"
+            "text": "和牛ブリスケット1塊（4kg目安）を繊維に垂直に鉛筆の太さでスライスする。"
           }
         ]
       }
@@ -1894,7 +1436,7 @@ const FALLBACK_RECIPES = [
         "title": "1. 白菜の塩漬け・糊作り",
         "steps": [
           {
-            "text": "白菜は大きめに切り洗い、塩100gでざくざく混ぜて40〜60分時々混ぜながら漬ける。",
+            "text": "白菜1/2株は大きめに切り洗い、塩100gでざくざく混ぜて40〜60分時々混ぜながら漬ける。",
             "timers": [
               {
                 "label": "塩漬け 50分",
@@ -1903,7 +1445,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "餅粉（または上新粉）大さじ1と水100ccを混ぜ、餅状になるまで煮詰めて冷ます。"
+            "text": "餅粉または上新粉大さじ1と水100ccを混ぜ、餅状になるまで煮詰めて冷ます。"
           }
         ]
       },
@@ -1911,10 +1453,10 @@ const FALLBACK_RECIPES = [
         "title": "2. ヤンニョム調合・塩抜き・仕上げ",
         "steps": [
           {
-            "text": "大根・人参は千切り、小ネギ等は4cmに切る。にんにく・生姜・玉ねぎ・りんご（または梨）をすりおろす。"
+            "text": "大根200g・にんじん100gは千切り、小ネギまたはニラ30gは4cmに切る。にんにく大さじ2/3・生姜1かけ・玉ねぎ100g・りんごまたは梨30gをすりおろす。"
           },
           {
-            "text": "小ネギ・ニラ以外のヤンニョム材料をすべて混ぜて30分置く。",
+            "text": "粉唐辛子50〜60g・イワシエキス大さじ3・アミの塩辛大さじ1・はちみつ大さじ4・塩大さじ1・白ゴマ大さじ2・ほんだし適量と煮詰めた糊（餅粉/上新粉大さじ1＋水100cc分）を混ぜて30分置く。",
             "timers": [
               {
                 "label": "ヤンニョム熟成 30分",
@@ -1923,7 +1465,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "白菜を流水で洗い30分水に浸けて塩を抜く（2〜3回水を変えザルにあげ葉を絞る）。",
+            "text": "塩漬けした白菜1/2株を流水で洗い30分水に浸けて塩を抜く（2〜3回水を変えザルにあげ葉を絞る）。",
             "timers": [
               {
                 "label": "塩抜き 30分",
@@ -1932,7 +1474,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "漬ける直前に白菜・ヤンニョム・ネギを混ぜる（すぐ食べられるが2〜3日漬けると馴染む）。"
+            "text": "漬ける直前に塩抜きした白菜1/2株・ヤンニョム全量・小ネギまたはニラ30gを混ぜる。"
           }
         ]
       }
@@ -1980,7 +1522,7 @@ const FALLBACK_RECIPES = [
         "title": "手順",
         "steps": [
           {
-            "text": "白だしと水を合わせて納豆昆布を入れて10分置く。",
+            "text": "水200mlと白だし大さじ2を合わせ、納豆昆布適量を入れて10分置く。",
             "timers": [
               {
                 "label": "納豆昆布戻し 10分",
@@ -1989,7 +1531,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "そうめんを1分茹で氷水でしっかり締める。",
+            "text": "そうめん適量を1分茹で氷水適量でしっかり締める。",
             "timers": [
               {
                 "label": "そうめん茹で 1分",
@@ -1998,7 +1540,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "器に盛り付けてわかめとネギを添えて完成。"
+            "text": "器にそうめん適量・つゆ（水200ml＋白だし大さじ2＋納豆昆布適量）を盛り、わかめ・ネギ適量を添えて完成。"
           }
         ]
       }
@@ -2007,7 +1549,7 @@ const FALLBACK_RECIPES = [
   {
     "id": "pantsman_tantan",
     "cat": "麺・副菜・他",
-    "name": "🍜パンツマンの汁なし担々麺（3人前）",
+    "name": "🍜パンツマンの汁なし担々麺",
     "timeHint": "約15分",
     "notes": "ソース: パンツマンレシピ集（ニコニコ動画再現レシピ）",
     "sections": [
@@ -2107,7 +1649,7 @@ const FALLBACK_RECIPES = [
         "title": "1. 下ごしらえ・たれ作り",
         "steps": [
           {
-            "text": "小松菜をさっと1分ほど茹でる。ひき肉は少量の油で炒め、香ばしいそぼろにしておく。",
+            "text": "小松菜3株を5cm幅ざく切りにして1分ほど茹でる。豚ひき肉150〜200gは少量の油で炒め、そぼろにしておく。",
             "timers": [
               {
                 "label": "小松菜茹で 1分",
@@ -2116,7 +1658,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "はじめにみりんと酒を鍋に入れアルコールを飛ばし、たれの材料を上から順に鍋に入れて煮る。"
+            "text": "みりん大さじ1・酒大さじ1を鍋に入れアルコールを飛ばし、サラダ油大さじ1/2・にんにく1かけ・しょうが1かけ・一味唐辛子適量・山椒適量・味噌大さじ1・豆板醤大さじ1・オイスターソース小さじ1・酢大さじ1/2・醤油大さじ1/2を上から順に鍋に入れて煮る。"
           }
         ]
       },
@@ -2124,7 +1666,7 @@ const FALLBACK_RECIPES = [
         "title": "2. 麺茹で・仕上げ",
         "steps": [
           {
-            "text": "生ラーメンを規定時間茹でて湯切りする。",
+            "text": "生ラーメン3人前を規定時間茹でて湯切りする。",
             "timers": [
               {
                 "label": "麺茹で 2分",
@@ -2133,7 +1675,7 @@ const FALLBACK_RECIPES = [
             ]
           },
           {
-            "text": "麺に小松菜とそぼろを乗せ、たれと仕上げのラー油をかけてしっかり混ぜ合わせる。"
+            "text": "生ラーメン3人前に小松菜3株・豚ひき肉そぼろ150〜200g分を乗せ、たれ全量と仕上げのラー油適量をかけて混ぜ合わせる。"
           }
         ]
       }
@@ -2141,10 +1683,12 @@ const FALLBACK_RECIPES = [
   }
 ];
 
-const STORE_KEY = "gerokitchen_db_v1";
+const STORE_KEY = "gerokitchen_db_v3";
 let state = {
   recipeId: "hard_coupe",
-  checks: {},
+  stepChecks: {},
+  timeSpecMode: "start",
+  specMinutes: 1020,
   coupe: { wholeWheat: true, rye: false, multiCereal: false, walnutCranberry: false },
   pizzaBalls: 4,
   cachedRecipes: null,
@@ -2165,7 +1709,6 @@ try {
   }
 } catch (e) {}
 
-// Auto-detect owner/repo from github.io URL if available
 if (location.hostname.endsWith(".github.io")) {
   const hostOwner = location.hostname.split(".")[0];
   const pathParts = location.pathname.split("/").filter(Boolean);
@@ -2185,78 +1728,33 @@ function setSyncBadge(text, cls) {
   b.className = "sync-badge " + (cls || "");
 }
 
+function showStatus(msg, isErr) {
+  const el = document.getElementById("edStatus");
+  el.style.display = "block";
+  el.style.color = isErr ? "var(--red)" : "var(--green)";
+  el.textContent = msg;
+}
+
+function hideStatus() {
+  document.getElementById("edStatus").style.display = "none";
+}
+
 async function reloadFromGitHub() {
   setSyncBadge("同期中...", "");
   try {
-    // Bust cache with timestamp query so everyone gets latest recipes.json immediately
-    const url = `./${state.gh.path}?t=${Date.now()}`;
-    const res = await fetch(url, { cache: "no-store" });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
-    if (Array.isArray(data) && data.length > 0) {
+    const data = await GeroCommon.fetchGitHubJson(state.gh);
+    if (data.length > 0) {
       recipes = data;
       state.cachedRecipes = data;
       saveState();
       populateGroupedDropdown();
       setSyncBadge("DB同期済", "ok");
       showStatus("最新の recipes.json を読み込みました。", false);
-    } else {
-      throw new Error("Empty JSON");
     }
   } catch (e) {
     setSyncBadge("ローカル表示", "err");
     showStatus("recipes.json の読込に失敗（内蔵データ表示中）: " + e.message, true);
   }
-}
-
-async function pushRecipesToGitHub(updatedList) {
-  const { owner, repo, branch, path, token } = state.gh;
-  if (!token) {
-    throw new Error("GitHub Tokenが未設定です。「⚙ GitHub DB設定」タブでTokenを登録してください。");
-  }
-  const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
-  const headers = {
-    "Authorization": `Bearer ${token}`,
-    "Accept": "application/vnd.github+json",
-    "Content-Type": "application/json"
-  };
-
-  // 1. Get current file SHA (if exists)
-  let sha = undefined;
-  const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`, { headers, cache: "no-store" });
-  if (getRes.ok) {
-    const info = await getRes.json();
-    sha = info.sha;
-  } else if (getRes.status !== 404) {
-    const errObj = await getRes.json().catch(() => ({}));
-    throw new Error(`取得エラー(${getRes.status}): ${errObj.message || "権限またはリポジトリ名を確認"}`);
-  }
-
-  // 2. Encode UTF-8 JSON to Base64
-  const jsonText = JSON.stringify(updatedList, null, 2);
-  const bytes = new TextEncoder().encode(jsonText);
-  let bin = "";
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  const b64 = btoa(bin);
-
-  // 3. PUT updated recipes.json
-  const putBody = {
-    message: "Update recipes.json via GeroKitchen",
-    content: b64,
-    branch: branch
-  };
-  if (sha) putBody.sha = sha;
-
-  const putRes = await fetch(apiUrl, {
-    method: "PUT",
-    headers,
-    body: JSON.stringify(putBody)
-  });
-  if (!putRes.ok) {
-    const errObj = await putRes.json().catch(() => ({}));
-    throw new Error(`保存エラー(${putRes.status}): ${errObj.message || "Token権限を確認"}`);
-  }
-  return true;
 }
 
 function currentRecipe() {
@@ -2286,6 +1784,25 @@ function switchTab(tab) {
   document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tab));
 }
 
+function setTimeSpecMode(mode) {
+  state.timeSpecMode = mode === "end" ? "end" : "start";
+  saveState();
+  renderAll();
+}
+
+function onSpecTimeInput(val) {
+  state.specMinutes = GeroCommon.parseTimeToMinutes(val);
+  saveState();
+  renderAll();
+}
+
+function setNowTime() {
+  const now = new Date();
+  state.specMinutes = now.getHours() * 60 + now.getMinutes();
+  saveState();
+  renderAll();
+}
+
 function getComputedSections(rec) {
   if (rec.isCoupeCustom && !rec.sectionsOverride) {
     const c = state.coupe;
@@ -2311,7 +1828,7 @@ function getComputedSections(rec) {
       items.push({ o: ord++, n: "クルミ（ロースト刻み）", a: "30g" });
       items.push({ o: ord++, n: "ドライクランベリー", a: "45g" });
     }
-    return [{ title: `材料（総粉量 250g / 加水 ${hydPct}%・投入順）`, items }];
+    return [{ title: `材料（総粉量 250g / 加水 ${hydPct}%&middot;投入順）`, items }];
   }
   if (rec.isPizzaCustom && !rec.sectionsOverride) {
     const n = state.pizzaBalls;
@@ -2347,16 +1864,16 @@ function getComputedSections(rec) {
   return rec.sections || [];
 }
 
-function toggleCheck(key) {
-  state.checks[key] = !state.checks[key];
+function toggleStepCheck(key) {
+  state.stepChecks[key] = !state.stepChecks[key];
   saveState();
   renderAll();
 }
 
-function resetChecks() {
+function resetStepChecks() {
   const id = currentRecipe().id;
-  Object.keys(state.checks).forEach(k => {
-    if (k.startsWith(id + ":")) delete state.checks[k];
+  Object.keys(state.stepChecks).forEach(k => {
+    if (k.startsWith(id + ":")) delete state.stepChecks[k];
   });
   saveState();
   renderAll();
@@ -2376,9 +1893,47 @@ function setPizzaBalls(n) {
 
 function renderAll() {
   const rec = currentRecipe();
-  const sections = getComputedSections(rec);
-  let totalItems = 0, doneItems = 0;
+  const isEnd = state.timeSpecMode === "end";
+  document.getElementById("modeStartBtn").classList.toggle("active", !isEnd);
+  document.getElementById("modeEndBtn").classList.toggle("active", isEnd);
 
+  const specMin = (typeof state.specMinutes === "number") ? state.specMinutes : 1020;
+  document.getElementById("specTimeInput").value = GeroCommon.formatMinutes(specMin);
+
+  const baseStart = GeroCommon.getBaseStartMinutes(rec, state);
+  const estEnd = baseStart + GeroCommon.getMaxOffset(rec);
+  document.getElementById("scheduleSummary").textContent = isEnd
+    ? `完了指定 ${GeroCommon.formatMinutes(specMin)} → 開始 ${GeroCommon.formatMinutes(baseStart)}`
+    : `開始指定 ${GeroCommon.formatMinutes(baseStart)} → 完了目安 ${GeroCommon.formatMinutes(estEnd)}`;
+  document.getElementById("timeHint").textContent = `目安: ${rec.timeHint || "-"}`;
+
+  let stepsHtml = "";
+  (rec.groups || []).forEach((grp, gIdx) => {
+    stepsHtml += `<div class="step-group"><div class="group-header">${GeroCommon.getGroupHeaderLabel(rec, grp, state)}</div>`;
+    (grp.steps || []).forEach((st, stIdx) => {
+      const key = `${rec.id}:st:${gIdx}:${stIdx}`;
+      const done = !!state.stepChecks[key];
+      let tmrBtns = "";
+      if (st.timers && st.timers.length) {
+        tmrBtns = `<div class="step-actions">` + st.timers.map(t => {
+          return `<a class="android-clock-btn" href="${GeroCommon.buildAndroidClockIntentUrl(t.sec, t.label)}">⏰ ${t.label}</a>`;
+        }).join("") + `</div>`;
+      }
+      const absStr = GeroCommon.getStepAbsTime(rec, st, stIdx, state);
+      stepsHtml += `<div class="step-card ${done ? 'done' : ''}">
+        <input type="checkbox" class="step-chk" ${done ? 'checked' : ''} onchange="toggleStepCheck('${key}')">
+        <div class="step-body">
+          <div class="step-meta-row"><span class="abs-time">${absStr}</span></div>
+          <div class="step-text">${st.text}</div>
+          ${tmrBtns}
+        </div>
+      </div>`;
+    });
+    stepsHtml += `</div>`;
+  });
+  document.getElementById("tab-steps").innerHTML = stepsHtml;
+
+  const sections = getComputedSections(rec);
   let ingHtml = "";
   if (rec.isCoupeCustom && !rec.sectionsOverride) {
     const c = state.coupe;
@@ -2403,18 +1958,11 @@ function renderAll() {
     </div>`;
   }
 
-  let foundNext = false;
-  sections.forEach((sec, sIdx) => {
-    ingHtml += `<div class="sec-title"><span>${sec.title}</span><span>タップで投入済</span></div><div class="ing-list">`;
-    sec.items.forEach((it, iIdx) => {
-      const key = `${rec.id}:ing:${sIdx}:${iIdx}`;
-      const done = !!state.checks[key];
-      totalItems++;
-      if (done) doneItems++;
-      const isNext = !done && !foundNext;
-      if (isNext) foundNext = true;
-      ingHtml += `<div class="ing-item ${done ? 'done' : ''} ${isNext ? 'next-up' : ''}" onclick="toggleCheck('${key}')">
-        <div class="ing-left"><span class="ord-badge">${it.o}</span><span>${it.n}</span></div>
+  sections.forEach(sec => {
+    ingHtml += `<div class="sec-title"><span>${sec.title}</span></div><div class="ing-list">`;
+    (sec.items || []).forEach((it, iIdx) => {
+      ingHtml += `<div class="ing-item">
+        <div class="ing-left"><span class="ord-badge">${it.o || (iIdx + 1)}</span><span>${it.n}</span></div>
         <span class="ing-amt">${it.a}</span>
       </div>`;
     });
@@ -2422,123 +1970,108 @@ function renderAll() {
   });
   if (rec.notes) ingHtml += `<div class="note-box">${rec.notes}</div>`;
   document.getElementById("tab-ing").innerHTML = ingHtml;
-
-  let stepsHtml = "";
-  (rec.groups || []).forEach((grp, gIdx) => {
-    stepsHtml += `<div class="step-group"><div class="group-header">${grp.title}</div>`;
-    grp.steps.forEach((st, stIdx) => {
-      const key = `${rec.id}:st:${gIdx}:${stIdx}`;
-      const done = !!state.checks[key];
-      totalItems++;
-      if (done) doneItems++;
-      let tmrBtns = "";
-      if (st.timers && st.timers.length) {
-        tmrBtns = `<div class="step-actions">` + st.timers.map((t, tIdx) => {
-          const chainBadge = t.chain ? " ⏭連続" : "";
-          return `<button class="tmr-chip" onclick="startStepTimer(${gIdx},${stIdx},${tIdx})">⏱ ${t.label}${chainBadge}</button>`;
-        }).join("") + `</div>`;
-      }
-      stepsHtml += `<div class="step-card ${done ? 'done' : ''}">
-        <input type="checkbox" class="step-chk" ${done ? 'checked' : ''} onchange="toggleCheck('${key}')">
-        <div class="step-body">
-          <div class="step-text">${st.text}</div>
-          ${tmrBtns}
-        </div>
-      </div>`;
-    });
-    stepsHtml += `</div>`;
-  });
-  document.getElementById("tab-steps").innerHTML = stepsHtml;
-
-  const pct = totalItems ? Math.round((doneItems / totalItems) * 100) : 0;
-  document.getElementById("progText").textContent = `進捗 ${doneItems}/${totalItems} (${pct}%)`;
-  document.getElementById("timeHint").textContent = `目安: ${rec.timeHint || "-"}`;
-  document.getElementById("progFill").style.width = pct + "%";
 }
 
-/* Recipe Editor / Creator / DB Modal */
-let editorMode = "edit";
-
-function showStatus(msg, isErr) {
-  const el = document.getElementById("edStatus");
-  el.style.display = "block";
-  el.style.color = isErr ? "var(--red)" : "var(--green)";
-  el.textContent = msg;
-}
-
-function hideStatus() {
-  document.getElementById("edStatus").style.display = "none";
-}
-
+/* Editor / Import / DB Modal */
 function openEditor(mode) {
   document.getElementById("editorModal").classList.add("open");
   hideStatus();
   setEditorMode(mode || "edit");
 }
-
 function closeEditor() {
   document.getElementById("editorModal").classList.remove("open");
 }
-
 function setEditorMode(mode) {
-  editorMode = mode;
   hideStatus();
   document.getElementById("modeEditBtn").classList.toggle("active", mode === "edit");
-  document.getElementById("modeNewBtn").classList.toggle("active", mode === "new");
+  document.getElementById("modeImportBtn").classList.toggle("active", mode === "import");
   document.getElementById("modeDbBtn").classList.toggle("active", mode === "db");
 
-  const formArea = document.getElementById("recipeFormArea");
-  const dbArea = document.getElementById("dbConfigArea");
+  document.getElementById("recipeFormArea").style.display = mode === "edit" ? "block" : "none";
+  document.getElementById("jsonImportArea").style.display = mode === "import" ? "block" : "none";
+  document.getElementById("dbConfigArea").style.display = mode === "db" ? "block" : "none";
 
   if (mode === "db") {
     document.getElementById("edTitle").textContent = "GitHub DB連携設定";
-    formArea.style.display = "none";
-    dbArea.style.display = "block";
     document.getElementById("ghOwner").value = state.gh.owner || "";
     document.getElementById("ghRepo").value = state.gh.repo || "";
     document.getElementById("ghBranch").value = state.gh.branch || "main";
     document.getElementById("ghPath").value = state.gh.path || "recipes.json";
     document.getElementById("ghToken").value = state.gh.token || "";
-    return;
-  }
-
-  formArea.style.display = "block";
-  dbArea.style.display = "none";
-  const delBtn = document.getElementById("edDeleteBtn");
-  const notice = document.getElementById("edCustomNotice");
-
-  if (mode === "edit") {
+  } else if (mode === "import") {
+    document.getElementById("edTitle").textContent = "完全保存版レシピ JSON取込";
+  } else {
     const rec = currentRecipe();
     document.getElementById("edTitle").textContent = "レシピ編集（DB同期）";
     document.getElementById("edName").value = rec.name;
     document.getElementById("edCat").value = rec.cat;
     document.getElementById("edMeta").value = rec.timeHint || "";
     const secs = getComputedSections(rec);
-    const flatIngs = [];
-    secs.forEach(s => s.items.forEach(i => flatIngs.push(`${i.n} ${i.a}`)));
-    document.getElementById("edIngText").value = flatIngs.join("\n");
+    document.getElementById("edIngText").value = secs.flatMap(s => s.items.map(i => `${i.n} ${i.a}`)).join("\n");
+    document.getElementById("edStepText").value = (rec.groups || []).flatMap(g => g.steps.map(s => s.text)).join("\n");
+    const notice = document.getElementById("edCustomNotice");
+    notice.textContent = ((rec.isCoupeCustom || rec.isPizzaCustom) && !rec.sectionsOverride)
+      ? "※動的配合レシピです。材料欄を変更せず保存すると動的計算を維持します。"
+      : (state.gh.token ? "※保存するとGitHub上の recipes.json が更新されます。" : "※GitHubへ保存するには先に「⚙ GitHub DB設定」でTokenを設定してください。");
+    document.getElementById("edDeleteBtn").style.display = recipes.length > 1 ? "block" : "none";
+  }
+}
 
-    const flatSteps = [];
-    (rec.groups || []).forEach(g => {
-      g.steps.forEach(s => flatSteps.push(s.text));
-    });
-    document.getElementById("edStepText").value = flatSteps.join("\n");
+function handleJsonFileSelect(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => { document.getElementById("jsonImportText").value = e.target.result; };
+  reader.readAsText(file, "UTF-8");
+}
 
-    if ((rec.isCoupeCustom || rec.isPizzaCustom) && !rec.sectionsOverride) {
-      notice.textContent = "※動的配合レシピです。材料欄を変更せず保存すると動的計算を維持します。";
-    } else {
-      notice.textContent = state.gh.token ? "※保存するとGitHub上の recipes.json が直接更新されます。" : "※GitHubへ保存するには先に「⚙ GitHub DB設定」でTokenを設定してください。";
-    }
-    delBtn.style.display = recipes.length > 1 ? "block" : "none";
-  } else {
-    document.getElementById("edTitle").textContent = "新規レシピ作成（DB同期）";
-    document.getElementById("edName").value = "";
-    document.getElementById("edCat").value = currentRecipe().cat;
-    document.getElementById("edMeta").value = "";
-    document.getElementById("edIngText").value = "";
-    document.getElementById("edStepText").value = "";
-    notice.textContent = state.gh.token ? "※保存するとGitHub上の recipes.json に追加されます。" : "※GitHubへ保存するには先に「⚙ GitHub DB設定」でTokenを設定してください。";
-    delBtn.style.display = "none";
+async function executeJsonImport() {
+  const raw = document.getElementById("jsonImportText").value.trim();
+  if (!raw) { showStatus("JSONを貼り付けるかファイルを選択してください。", true); return; }
+  let parsed;
+  try { parsed = JSON.parse(raw); } catch (e) { showStatus("JSON構文エラー: " + e.message, true); return; }
+  const incoming = Array.isArray(parsed) ? parsed : [parsed];
+  if (!incoming.length) { showStatus("取り込むレシピが見つかりませんでした。", true); return; }
+
+  const nextList = JSON.parse(JSON.stringify(recipes));
+  let lastId = state.recipeId;
+  incoming.forEach((item, idx) => {
+    if (!item || typeof item !== "object") return;
+    const isPalDay = !!(item.dishes && !item.name);
+    const id = item.id || ("rec_" + Date.now() + "_" + idx);
+    const normalized = {
+      ...item,
+      id,
+      cat: item.cat || (isPalDay ? "日替わり献立" : "パン・生地"),
+      name: item.name || item.title || item.dayLabel || item.date || "無題レシピ",
+      timeHint: item.timeHint || (isPalDay ? (item.dayLabel || item.date || "日替わり") : "目安未設定"),
+      sections: Array.isArray(item.sections) && item.sections.length ? item.sections : [{ title: "材料（投入順）", items: [{ o: 1, n: "材料", a: "適量" }] }],
+      groups: Array.isArray(item.groups) && item.groups.length ? item.groups : [{ title: "調理手順", steps: [{ offsetMin: 0, text: "調理する", timers: [] }] }]
+    };
+    const foundIdx = nextList.findIndex(r => r.id === id);
+    if (foundIdx >= 0) nextList[foundIdx] = normalized;
+    else nextList.push(normalized);
+    lastId = id;
+  });
+
+  const btn = document.getElementById("jsonImportExecBtn");
+  btn.disabled = true;
+  btn.textContent = "GitHub DBへ保存中...";
+  try {
+    await GeroCommon.pushGitHubJson(state.gh, nextList, "Import recipes.json via GeroKitchen");
+    recipes = nextList;
+    state.cachedRecipes = nextList;
+    state.recipeId = lastId;
+    saveState();
+    setSyncBadge("DB取込完了", "ok");
+    document.getElementById("jsonImportText").value = "";
+    populateGroupedDropdown();
+    closeEditor();
+  } catch (e) {
+    showStatus(e.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "JSONを取込（DB保存）";
   }
 }
 
@@ -2552,91 +2085,37 @@ function saveDbConfig() {
   showStatus("GitHub DB設定をこの端末に保存しました。", false);
 }
 
-function parseIngLines(txt) {
-  const items = [];
-  txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(line => {
-    const clean = line.replace(/^[0-9０-９]+[\.．、\)]\s*/, "");
-    const parts = clean.split(/[\s　:：]+/);
-    if (parts.length >= 2) {
-      const amt = parts.pop();
-      items.push({ o: items.length + 1, n: parts.join(" "), a: amt });
-    } else {
-      items.push({ o: items.length + 1, n: clean, a: "適量" });
-    }
-  });
-  return items.length ? items : [{ o: 1, n: "材料", a: "適量" }];
-}
-
-function parseStepLines(txt) {
-  const steps = [];
-  txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(line => {
-    const clean = line.replace(/^[0-9０-９]+[\.．、\)]\s*|^・\s*/, "");
-    const m = clean.match(/(\d+(?:\.\d+)?)\s*(分|秒|時間)/);
-    let timers = [];
-    if (m) {
-      const val = parseFloat(m[1]);
-      const sec = Math.round(m[2] === "時間" ? val * 3600 : m[2] === "分" ? val * 60 : val);
-      timers.push({ label: `${val}${m[2]}`, sec });
-    }
-    steps.push({ text: clean, timers });
-  });
-  return steps.length ? steps : [{ text: "調理する", timers: [] }];
-}
-
 async function saveEditorRecipe() {
-  let name = document.getElementById("edName").value.trim();
+  let name = document.getElementById("edName").value.trim() || "無題レシピ";
   const cat = document.getElementById("edCat").value.trim() || "その他";
   const meta = document.getElementById("edMeta").value.trim() || "目安未設定";
   const ingTxt = document.getElementById("edIngText").value.trim();
   const stepTxt = document.getElementById("edStepText").value.trim();
 
-  if (!name) name = "無題レシピ";
-  let notes = "";
-  if (/^https?:\/\//i.test(name)) {
-    notes = `参照URL: ${name}`;
-    name = name.includes("youtu") ? "🎬 動画レシピメモ" : "🔗 Webレシピメモ";
-  }
-
   const nextList = JSON.parse(JSON.stringify(recipes));
+  const idx = nextList.findIndex(r => r.id === currentRecipe().id);
+  if (idx === -1) return;
+  const rec = nextList[idx];
+  rec.name = name;
+  rec.cat = cat;
+  rec.timeHint = meta;
+  rec.groups = [{ title: "調理手順", steps: GeroCommon.parseStepLines(stepTxt) }];
 
-  if (editorMode === "edit") {
-    const idx = nextList.findIndex(r => r.id === currentRecipe().id);
-    if (idx === -1) return;
-    const rec = nextList[idx];
-    rec.name = name;
-    rec.cat = cat;
-    rec.timeHint = meta;
-    if (notes) rec.notes = notes;
-    rec.groups = [{ title: "調理手順", steps: parseStepLines(stepTxt) }];
-
-    if (rec.isCoupeCustom || rec.isPizzaCustom) {
-      const origFlat = getComputedSections(rec).flatMap(s => s.items.map(i => `${i.n} ${i.a}`)).join("\n");
-      if (ingTxt !== origFlat) {
-        rec.sections = [{ title: "材料（投入順）", items: parseIngLines(ingTxt) }];
-        rec.sectionsOverride = true;
-      }
-    } else {
-      rec.sections = [{ title: "材料（投入順）", items: parseIngLines(ingTxt) }];
+  if (rec.isCoupeCustom || rec.isPizzaCustom) {
+    const origFlat = getComputedSections(rec).flatMap(s => s.items.map(i => `${i.n} ${i.a}`)).join("\n");
+    if (ingTxt !== origFlat) {
+      rec.sections = [{ title: "材料（投入順）", items: GeroCommon.parseIngLines(ingTxt) }];
+      rec.sectionsOverride = true;
     }
   } else {
-    const newId = "rec_" + Date.now();
-    nextList.push({
-      id: newId,
-      cat,
-      name,
-      timeHint: meta,
-      notes,
-      sections: [{ title: "材料（投入順）", items: parseIngLines(ingTxt) }],
-      groups: [{ title: "調理手順", steps: parseStepLines(stepTxt) }]
-    });
-    state.recipeId = newId;
+    rec.sections = [{ title: "材料（投入順）", items: GeroCommon.parseIngLines(ingTxt) }];
   }
 
   const btn = document.getElementById("edSaveBtn");
   btn.disabled = true;
   btn.textContent = "GitHubへ書き込み中...";
   try {
-    await pushRecipesToGitHub(nextList);
+    await GeroCommon.pushGitHubJson(state.gh, nextList, "Update recipes.json via GeroKitchen");
     recipes = nextList;
     state.cachedRecipes = nextList;
     saveState();
@@ -2659,7 +2138,7 @@ async function deleteRecipe() {
   btn.disabled = true;
   btn.textContent = "削除中...";
   try {
-    await pushRecipesToGitHub(nextList);
+    await GeroCommon.pushGitHubJson(state.gh, nextList, "Delete recipe via GeroKitchen");
     recipes = nextList;
     state.cachedRecipes = nextList;
     state.recipeId = nextList[0].id;
@@ -2675,202 +2154,15 @@ async function deleteRecipe() {
   }
 }
 
-/* Timer Engine */
-let timer = {
-  running: false,
-  ringing: false,
-  remSec: 0,
-  label: "タイマー待機中",
-  nextTimer: null,
-  interval: null
-};
-let audioCtx = null;
-let ringInterval = null;
-
-function playBeep() {
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === "suspended") audioCtx.resume();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-    osc.frequency.setValueAtTime(1174, audioCtx.currentTime + 0.12);
-    gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + 0.45);
-  } catch (e) {}
-}
-
-function getAllTimersFlat(rec) {
-  const list = [];
-  (rec.groups || []).forEach((g, gIdx) => {
-    g.steps.forEach((s, sIdx) => {
-      (s.timers || []).forEach((t, tIdx) => {
-        list.push({ gIdx, sIdx, tIdx, label: t.label, sec: t.sec, chain: !!t.chain });
-      });
-    });
-  });
-  return list;
-}
-
-function startStepTimer(gIdx, sIdx, tIdx) {
-  const rec = currentRecipe();
-  const flat = getAllTimersFlat(rec);
-  const idx = flat.findIndex(x => x.gIdx === gIdx && x.sIdx === sIdx && x.tIdx === tIdx);
-  if (idx === -1) return;
-  const cur = flat[idx];
-  const nxt = (cur.chain && flat[idx + 1]) ? flat[idx + 1] : null;
-  launchTimer(cur.label, cur.sec, nxt);
-}
-
-function launchTimer(label, sec, nextTimer) {
-  stopRinging();
-  clearInterval(timer.interval);
-  timer.label = label;
-  timer.remSec = sec;
-  timer.nextTimer = nextTimer;
-  timer.running = true;
-  if (!audioCtx) {
-    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
-  }
-  timer.interval = setInterval(() => {
-    if (!timer.running) return;
-    timer.remSec--;
-    if (timer.remSec <= 0) {
-      timer.remSec = 0;
-      timer.running = false;
-      clearInterval(timer.interval);
-      triggerAlarm();
-    }
-    updateTimerUI();
-  }, 1000);
-  updateTimerUI();
-}
-
-function triggerAlarm() {
-  timer.ringing = true;
-  playBeep();
-  ringInterval = setInterval(playBeep, 1200);
-  if ("Notification" in window && Notification.permission === "granted") {
-    new Notification("GeroKitchen タイマー終了", { body: timer.label });
-  }
-  updateTimerUI();
-}
-
-function stopRinging() {
-  timer.ringing = false;
-  clearInterval(ringInterval);
-  ringInterval = null;
-}
-
-function toggleTimerPause() {
-  if (timer.remSec <= 0) return;
-  timer.running = !timer.running;
-  updateTimerUI();
-}
-
-function handleTimerAction() {
-  if (timer.ringing) {
-    stopRinging();
-    if (timer.nextTimer) {
-      const rec = currentRecipe();
-      const flat = getAllTimersFlat(rec);
-      const idx = flat.findIndex(x => x.gIdx === timer.nextTimer.gIdx && x.sIdx === timer.nextTimer.sIdx && x.tIdx === timer.nextTimer.tIdx);
-      const following = (idx !== -1 && flat[idx].chain && flat[idx + 1]) ? flat[idx + 1] : null;
-      launchTimer(timer.nextTimer.label, timer.nextTimer.sec, following);
-      return;
-    }
-    timer.label = "完了";
-    updateTimerUI();
-    return;
-  }
-  if (timer.remSec === 0) {
-    launchTimer("クイックタイマー", 60, null);
-  } else {
-    timer.remSec += 60;
-    updateTimerUI();
-  }
-}
-
-function updateTimerUI() {
-  const bar = document.getElementById("timerBar");
-  const lbl = document.getElementById("tmrLabel");
-  const dig = document.getElementById("tmrDigits");
-  const pBtn = document.getElementById("tmrPauseBtn");
-  const aBtn = document.getElementById("tmrActionBtn");
-
-  bar.classList.toggle("ringing", timer.ringing);
-  const h = Math.floor(timer.remSec / 3600);
-  const m = Math.floor((timer.remSec % 3600) / 60);
-  const s = timer.remSec % 60;
-  dig.textContent = h > 0
-    ? `${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`
-    : `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
-
-  if (timer.ringing) {
-    lbl.textContent = `🔔 終了: ${timer.label}` + (timer.nextTimer ? `（停止で次へ: ${timer.nextTimer.label}）` : "");
-    pBtn.style.display = "none";
-    aBtn.className = "t-btn danger";
-    aBtn.textContent = timer.nextTimer ? "停止 → 次へ" : "停止";
-    document.title = `🔔 ${timer.label} - GeroKitchen`;
-  } else if (timer.remSec > 0) {
-    lbl.textContent = timer.label + (timer.nextTimer ? ` ⏭ 次: ${timer.nextTimer.label}` : "");
-    pBtn.style.display = "inline-block";
-    pBtn.textContent = timer.running ? "一時停止" : "再開";
-    aBtn.className = "t-btn primary";
-    aBtn.textContent = "＋1分";
-    document.title = `${dig.textContent} - GeroKitchen`;
-  } else {
-    lbl.textContent = timer.label;
-    pBtn.style.display = "none";
-    aBtn.className = "t-btn primary";
-    aBtn.textContent = "＋1分";
-    document.title = "GeroKitchen";
-  }
-}
-
-/* Water Calc */
-function openCalc() {
-  document.getElementById("calcModal").classList.add("open");
-  calcWater();
-}
-function closeCalc() {
-  document.getElementById("calcModal").classList.remove("open");
-}
+/* Water Temp Calc */
+function openCalc() { document.getElementById("calcModal").classList.add("open"); calcWater(); }
+function closeCalc() { document.getElementById("calcModal").classList.remove("open"); }
 function calcWater() {
   const t = parseFloat(document.getElementById("cTarget").value) || 0;
   const r = parseFloat(document.getElementById("cRoom").value) || 0;
   const f = parseFloat(document.getElementById("cFlour").value) || 0;
   const fr = parseFloat(document.getElementById("cFriction").value) || 0;
-  const res = (t * 3 - (r + f + fr)).toFixed(1);
-  document.getElementById("cResult").textContent = `${res} ℃`;
-}
-
-/* Wake Lock */
-let wakeLock = null;
-async function toggleWakeLock() {
-  const btn = document.getElementById("wakeBtn");
-  if (wakeLock) {
-    await wakeLock.release();
-    wakeLock = null;
-    btn.textContent = "点灯:OFF";
-    btn.classList.remove("active");
-  } else if ("wakeLock" in navigator) {
-    try {
-      wakeLock = await navigator.wakeLock.request("screen");
-      btn.textContent = "点灯:ON";
-      btn.classList.add("active");
-      wakeLock.addEventListener("release", () => {
-        wakeLock = null;
-        btn.textContent = "点灯:OFF";
-        btn.classList.remove("active");
-      });
-    } catch (e) {}
-  }
+  document.getElementById("cResult").textContent = `${(t * 3 - (r + f + fr)).toFixed(1)} ℃`;
 }
 
 populateGroupedDropdown();

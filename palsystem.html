@@ -4,548 +4,46 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>GeroKitchen Pal</title>
-<style>
-  :root {
-    --bg: #0f1115;
-    --surface: #181b20;
-    --surface-2: #22262e;
-    --border: #2e3440;
-    --text: #eceff4;
-    --text-muted: #9aa5b4;
-    --accent: #38bdf8;
-    --accent-dim: rgba(56, 189, 248, 0.16);
-    --green: #4ade80;
-    --green-dim: rgba(74, 222, 128, 0.15);
-    --amber: #fbbf24;
-    --amber-dim: rgba(251, 191, 36, 0.15);
-    --purple: #c084fc;
-    --purple-dim: rgba(192, 132, 252, 0.15);
-    --red: #f87171;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100dvh;
-    background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
-    overflow: hidden;
-  }
-  #app {
-    width: 100%;
-    max-width: 100%;
-    height: 100dvh;
-    background: var(--bg);
-    display: flex;
-    flex-direction: column;
-    position: relative;
-  }
-  @media (min-width: 768px) {
-    body { background: #07080a; }
-    #app {
-      max-width: 560px;
-      margin: 0 auto;
-      border-left: 1px solid var(--border);
-      border-right: 1px solid var(--border);
-    }
-  }
-  /* Header */
-  header {
-    padding: 8px 10px 6px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    flex-shrink: 0;
-  }
-  .header-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px;
-    margin-bottom: 6px;
-  }
-  .logo-wrap {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    min-width: 0;
-  }
-  .logo {
-    font-weight: 800;
-    font-size: 15px;
-    letter-spacing: 0.01em;
-    color: var(--accent);
-    white-space: nowrap;
-  }
-  .sync-badge {
-    font-size: 10px;
-    padding: 2px 5px;
-    border-radius: 4px;
-    background: var(--surface-2);
-    color: var(--text-muted);
-    border: 1px solid var(--border);
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .sync-badge.ok { color: var(--green); border-color: rgba(74,222,128,0.4); }
-  .sync-badge.err { color: var(--red); border-color: rgba(248,113,113,0.4); }
-  .header-actions {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex-shrink: 0;
-  }
-  .icon-btn {
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    color: var(--text);
-    border-radius: 6px;
-    padding: 5px 7px;
-    font-size: 11px;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .icon-btn.active {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-  /* Single Mode/Date Dropdown */
-  select#viewSelect {
-    width: 100%;
-    background: var(--surface-2);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 7px 8px;
-    font-size: 13px;
-    font-weight: 600;
-    outline: none;
-  }
-  /* Progress */
-  .progress-wrap {
-    padding: 4px 10px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    flex-shrink: 0;
-  }
-  .progress-meta {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    color: var(--text-muted);
-    margin-bottom: 3px;
-  }
-  .progress-bar {
-    height: 4px;
-    background: var(--surface-2);
-    border-radius: 2px;
-    overflow: hidden;
-  }
-  .progress-fill {
-    height: 100%;
-    background: var(--accent);
-    width: 0%;
-    transition: width 0.2s;
-  }
-  /* Tabs */
-  .tabs {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    flex-shrink: 0;
-  }
-  .tab-btn {
-    background: none;
-    border: none;
-    border-bottom: 2px solid transparent;
-    color: var(--text-muted);
-    padding: 9px 4px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .tab-btn.active {
-    color: var(--accent);
-    border-bottom-color: var(--accent);
-  }
-  /* Main Content */
-  main {
-    flex: 1;
-    overflow-y: auto;
-    padding: 8px 10px 78px;
-  }
-  .panel { display: none; }
-  .panel.active { display: block; }
-  /* Overview List Cards */
-  .menu-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 9px 10px;
-    margin-bottom: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .menu-card-body {
-    flex: 1;
-    min-width: 0;
-    cursor: pointer;
-  }
-  .menu-date {
-    font-size: 12px;
-    font-weight: 800;
-    color: var(--accent);
-    margin-bottom: 4px;
-  }
-  .dish-lines {
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--text);
-  }
-  .dish-tag {
-    display: inline-block;
-    font-size: 10px;
-    font-weight: 700;
-    padding: 1px 5px;
-    border-radius: 4px;
-    margin-right: 4px;
-  }
-  .tag-main { background: var(--amber-dim); color: var(--amber); }
-  .tag-sub { background: var(--green-dim); color: var(--green); }
-  .tag-soup { background: var(--purple-dim); color: var(--purple); }
-  .del-day-btn {
-    background: rgba(248, 113, 113, 0.14);
-    border: 1px solid rgba(248, 113, 113, 0.45);
-    color: var(--red);
-    border-radius: 6px;
-    padding: 8px 9px;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  /* Ingredients */
-  .sec-title {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--accent);
-    margin: 8px 0 4px;
-    display: flex;
-    justify-content: space-between;
-  }
-  .ing-list {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-  .ing-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 7px 8px;
-    font-size: 13px;
-    cursor: pointer;
-  }
-  .ing-item.next-up {
-    border-color: var(--accent);
-    background: var(--accent-dim);
-  }
-  .ing-item.done {
-    opacity: 0.42;
-    text-decoration: line-through;
-  }
-  .ing-left {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .ord-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    border-radius: 4px;
-    background: var(--surface-2);
-    color: var(--text-muted);
-    font-size: 10px;
-    font-weight: 700;
-    flex-shrink: 0;
-  }
-  .ing-item.next-up .ord-badge {
-    background: var(--accent);
-    color: #000;
-  }
-  .ing-amt {
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  .note-box {
-    margin-top: 6px;
-    padding: 6px 8px;
-    background: var(--surface-2);
-    border-radius: 6px;
-    font-size: 11px;
-    color: var(--text-muted);
-    line-height: 1.45;
-  }
-  /* Steps with Absolute Time */
-  .step-group {
-    margin-bottom: 10px;
-  }
-  .group-header {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--accent);
-    background: var(--accent-dim);
-    padding: 4px 8px;
-    border-radius: 5px;
-    margin-bottom: 4px;
-  }
-  .step-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    padding: 8px;
-    margin-bottom: 4px;
-    display: flex;
-    gap: 8px;
-    align-items: flex-start;
-  }
-  .step-card.done {
-    opacity: 0.45;
-  }
-  .step-chk {
-    width: 18px;
-    height: 18px;
-    margin-top: 2px;
-    accent-color: var(--accent);
-    flex-shrink: 0;
-  }
-  .step-body {
-    flex: 1;
-    min-width: 0;
-  }
-  .step-meta-row {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    margin-bottom: 3px;
-  }
-  .abs-time {
-    font-size: 11px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    color: #000;
-    background: var(--accent);
-    padding: 1px 6px;
-    border-radius: 4px;
-  }
-  .step-text {
-    font-size: 13px;
-    line-height: 1.45;
-  }
-  .step-card.done .step-text {
-    text-decoration: line-through;
-  }
-  .step-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 5px;
-  }
-  .tmr-chip {
-    background: var(--surface-2);
-    border: 1px solid var(--accent);
-    color: var(--accent);
-    border-radius: 5px;
-    padding: 4px 8px;
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  /* Floating Timer */
-  .timer-bar {
-    position: absolute;
-    bottom: 0; left: 0; right: 0;
-    background: #14171d;
-    border-top: 1px solid var(--border);
-    padding: 7px 10px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    z-index: 20;
-  }
-  .timer-bar.ringing {
-    background: #3b1818;
-    border-top-color: var(--red);
-    animation: pulse 0.8s infinite alternate;
-  }
-  @keyframes pulse { from { opacity: 0.85; } to { opacity: 1; } }
-  .timer-info { min-width: 0; flex: 1; }
-  .timer-label {
-    font-size: 11px;
-    color: var(--text-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .timer-digits {
-    font-size: 20px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    color: var(--text);
-    line-height: 1.1;
-  }
-  .timer-btns {
-    display: flex;
-    gap: 5px;
-    flex-shrink: 0;
-  }
-  .t-btn {
-    border: 1px solid var(--border);
-    background: var(--surface-2);
-    color: var(--text);
-    border-radius: 6px;
-    padding: 7px 10px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .t-btn.primary { background: var(--accent); color: #000; border-color: var(--accent); }
-  .t-btn.danger { background: var(--red); color: #000; border-color: var(--red); }
-  /* Modal */
-  .modal-bg {
-    position: absolute;
-    inset: 0;
-    background: rgba(0,0,0,0.78);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 12px;
-    z-index: 40;
-  }
-  .modal-bg.open { display: flex; }
-  .modal {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px;
-    width: 100%;
-    max-height: 90dvh;
-    overflow-y: auto;
-  }
-  .modal h3 { margin: 0 0 8px; font-size: 14px; color: var(--accent); display: flex; justify-content: space-between; align-items: center; }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
-  label.fld { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 6px; }
-  input[type="text"], input[type="password"], textarea {
-    width: 100%;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    color: var(--text);
-    border-radius: 6px;
-    padding: 6px 8px;
-    font-size: 12px;
-    margin-top: 3px;
-  }
-  textarea { min-height: 150px; font-family: monospace; line-height: 1.4; }
-  .full-btn {
-    width: 100%;
-    background: var(--accent);
-    color: #000;
-    border: none;
-    border-radius: 6px;
-    padding: 8px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    margin-top: 4px;
-  }
-  .sub-btn {
-    background: var(--surface-2);
-    color: var(--text);
-    border: 1px solid var(--border);
-  }
-  .mode-switch {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4px;
-    margin-bottom: 8px;
-  }
-  .mode-btn {
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    color: var(--text-muted);
-    padding: 6px 4px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .mode-btn.active {
-    background: var(--accent-dim);
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-  .status-msg {
-    font-size: 11px;
-    margin-top: 6px;
-    padding: 6px 8px;
-    border-radius: 6px;
-    background: var(--surface-2);
-    color: var(--text-muted);
-    display: none;
-  }
-  .empty-state {
-    text-align: center;
-    padding: 32px 12px;
-    color: var(--text-muted);
-    font-size: 13px;
-    line-height: 1.6;
-  }
-</style>
+<link rel="stylesheet" href="./common.css">
 </head>
-<body>
+<body class="theme-pal">
 <div id="app">
   <header>
     <div class="header-top">
       <div class="logo-wrap">
         <div class="logo">GeroKitchen Pal</div>
+        <a class="nav-link" href="./index.html">📖 完全版へ</a>
         <span class="sync-badge" id="syncBadge" onclick="reloadFromGitHub()">読込中</span>
       </div>
       <div class="header-actions">
-        <button class="icon-btn" id="wakeBtn" onclick="toggleWakeLock()">点灯:OFF</button>
-        <button class="icon-btn" onclick="resetChecks()">リセット</button>
-        <button class="icon-btn" onclick="openModal('import')">＋取込/DB</button>
+        <button class="icon-btn" id="wakeBtn" onclick="GeroCommon.toggleWakeLock('wakeBtn')">点灯:OFF</button>
+        <button class="icon-btn" onclick="resetStepChecks()">リセット</button>
+        <button class="icon-btn" onclick="openModal('import')">✎ 編集/取込</button>
       </div>
     </div>
-    <select id="viewSelect" onchange="onViewChange()"></select>
+    <select id="viewSelect" class="main-select" onchange="onViewChange()"></select>
   </header>
 
-  <div class="progress-wrap" id="progressWrap" style="display:none;">
-    <div class="progress-meta">
-      <span id="progText">進捗 0/0</span>
-      <span id="timeHint">開始 17:00</span>
+  <div class="schedule-bar" id="scheduleBar" style="display:none;">
+    <div class="schedule-top">
+      <div class="time-mode-group">
+        <button class="tm-btn active" id="modeStartBtn" onclick="setTimeSpecMode('start')">開始時間</button>
+        <button class="tm-btn" id="modeEndBtn" onclick="setTimeSpecMode('end')">完了時間</button>
+      </div>
+      <div class="time-controls">
+        <input type="time" id="specTimeInput" class="time-in" value="17:00" onchange="onSpecTimeInput(this.value)">
+        <button class="now-btn" onclick="setNowTime()">Now</button>
+      </div>
     </div>
-    <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
-    <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
-      <span style="font-size:11px;color:var(--text-muted);white-space:nowrap;">開始時刻: <b id="startTimeVal" style="color:var(--accent);">17:00</b></span>
-      <input type="range" id="startTimeSlider" min="1020" max="1140" step="5" value="1020" oninput="onStartTimeChange(this.value)" style="flex:1;accent-color:var(--accent);">
+    <div class="schedule-sub">
+      <span id="scheduleSummary">開始 17:00</span>
+      <span id="timeHint"></span>
     </div>
   </div>
 
   <div class="tabs" id="detailTabs" style="display:none;">
-    <button class="tab-btn active" data-tab="steps" onclick="switchTab('steps')">段取り・タイマー</button>
-    <button class="tab-btn" data-tab="ing" onclick="switchTab('ing')">材料一覧（3品）</button>
+    <button class="tab-btn active" data-tab="steps" onclick="switchTab('steps')">手順</button>
+    <button class="tab-btn" data-tab="ing" onclick="switchTab('ing')">材料</button>
   </div>
 
   <main>
@@ -554,46 +52,64 @@
     <div id="tab-ing" class="panel"></div>
   </main>
 
-  <div class="timer-bar" id="timerBar">
-    <div class="timer-info">
-      <div class="timer-label" id="tmrLabel">タイマー待機中</div>
-      <div class="timer-digits" id="tmrDigits">00:00</div>
-    </div>
-    <div class="timer-btns">
-      <button class="t-btn" id="tmrPauseBtn" onclick="toggleTimerPause()" style="display:none;">一時停止</button>
-      <button class="t-btn primary" id="tmrActionBtn" onclick="handleTimerAction()">＋1分</button>
-    </div>
-  </div>
-
-  <!-- Import & GitHub DB Modal -->
+  <!-- Edit / JSON Import / GitHub DB Modal -->
   <div class="modal-bg" id="ioModal" onclick="if(event.target===this)closeModal()">
     <div class="modal">
       <h3>
-        <span id="modalTitle">献立データ新規取込（追加）</span>
+        <span id="modalTitle">献立データ JSON取込</span>
         <button class="icon-btn" onclick="closeModal()">✕</button>
       </h3>
       <div class="mode-switch">
-        <button class="mode-btn active" id="modeImportBtn" onclick="setModalMode('import')">＋JSON/CSV新規取込</button>
-        <button class="mode-btn" id="modeDbBtn" onclick="setModalMode('db')">⚙ GitHub DB設定</button>
+        <button class="mode-btn active" id="modeImportBtn" onclick="setModalMode('import')">📥 JSON取込</button>
+        <button class="mode-btn" id="modeEditBtn" onclick="setModalMode('edit')">✎ 表示中編集</button>
+        <button class="mode-btn" id="modeDbBtn" onclick="setModalMode('db')">⚙ DB設定</button>
       </div>
 
       <div id="importArea">
         <div style="font-size:11px;color:var(--text-muted);line-height:1.45;margin-bottom:6px;">
-          @palsystem から出力された <b>JSON</b> または <b>CSV</b> を貼り付けるかファイル選択すると、既存データを消さずに<b>新規日付分のみ追加</b>してGitHub DBへ保存します（同一日付IDがある場合は上書き更新）。
+          日ごとレシピまたは完全版レシピのJSONを貼り付けるかファイル選択すると、既存データを保持したまま追加・上書きしてGitHub DBへ保存します。
         </div>
-        <input type="file" id="importFile" accept=".json,.csv,.txt" onchange="handleFileSelect(event)" style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">
-        <label class="fld">JSON / CSV データ貼り付け
+        <input type="file" id="importFile" accept=".json,.txt" onchange="handleFileSelect(event)" style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">
+        <label class="fld">JSON データ貼り付け
           <textarea id="importText" placeholder='[{"id":"2026-12-08","date":"2026-12-08","dayLabel":"12/8(火) 【豚肉】",...}]'></textarea>
         </label>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
           <button class="full-btn sub-btn" onclick="closeModal()">キャンセル</button>
-          <button class="full-btn" id="importExecBtn" onclick="executeImport()">新規追加してDB保存</button>
+          <button class="full-btn" id="importExecBtn" onclick="executeImport()">JSONを取込（DB保存）</button>
         </div>
+      </div>
+
+      <div id="editArea" style="display:none;">
+        <label class="fld">日付ラベル / 見出し
+          <input type="text" id="edDayLabel" placeholder="12/8(火) 【豚肉】">
+        </label>
+        <div class="grid-2">
+          <label class="fld">主菜
+            <input type="text" id="edMain" placeholder="主菜名">
+          </label>
+          <label class="fld">副菜
+            <input type="text" id="edSub" placeholder="副菜名">
+          </label>
+        </div>
+        <label class="fld">汁物
+          <input type="text" id="edSoup" placeholder="汁物名">
+        </label>
+        <label class="fld">材料（1行1品：「材料名 分量」の形式）
+          <textarea id="edIngText" placeholder="豚バラ肉 300g&#10;白菜 500g"></textarea>
+        </label>
+        <label class="fld">手順（1行1工程。「◯分」「◯秒」「◯時間」からタイマー自動生成）
+          <textarea id="edStepText" placeholder="豚バラ肉300gと白菜500gを中火で12分煮込む"></textarea>
+        </label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <button class="full-btn sub-btn" onclick="closeModal()">キャンセル</button>
+          <button class="full-btn" id="edSaveBtn" onclick="saveDayEdit()">保存（DB反映）</button>
+        </div>
+        <button class="full-btn danger-btn" id="edDeleteBtn" onclick="deleteSelectedDay()" style="margin-top:6px;">この日付レシピを削除</button>
       </div>
 
       <div id="dbArea" style="display:none;">
         <div style="font-size:11px;color:var(--text-muted);line-height:1.45;margin-bottom:8px;">
-          GitHub上の <code>palsystem_recipes.json</code> をDBとして使用します。閲覧のみならToken不要。一覧からの削除や新規取込結果を全端末へ反映するにはToken（Contents: Read &amp; Write）を設定してください。
+          GitHub上の <code>palsystem_recipes.json</code> をDBとして使用します。閲覧のみならToken不要。削除や取込結果を全端末へ反映するにはTokenを入力してください。
         </div>
         <div class="grid-2">
           <label class="fld">GitHubユーザー名
@@ -625,6 +141,7 @@
   </div>
 </div>
 
+<script src="./common.js"></script>
 <script>
 const FALLBACK_DATA = [
   {
@@ -3003,12 +2520,13 @@ const FALLBACK_DATA = [
   }
 ];
 
-const STORE_KEY = "gerokitchen_pal_v1";
+const STORE_KEY = "gerokitchen_pal_v3";
 let state = {
   selectedView: "__LIST__",
   activeTab: "steps",
-  startMinutes: 1020,
-  checks: {},
+  timeSpecMode: "start",
+  specMinutes: 1020,
+  stepChecks: {},
   cachedDays: null,
   gh: {
     owner: "inunoasobi-ops",
@@ -3056,71 +2574,17 @@ function showStatus(msg, isErr) {
 async function reloadFromGitHub() {
   setSyncBadge("同期中...", "");
   try {
-    const url = `./${state.gh.path}?t=${Date.now()}`;
-    const res = await fetch(url, { cache: "no-store" });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
-    if (Array.isArray(data)) {
-      dayList = sortDays(data);
-      state.cachedDays = dayList;
-      saveState();
-      populateDropdown();
-      setSyncBadge("DB同期済", "ok");
-      showStatus("最新のDBを読み込みました。", false);
-    } else {
-      throw new Error("不正なJSON形式");
-    }
+    const data = await GeroCommon.fetchGitHubJson(state.gh);
+    dayList = sortDays(data);
+    state.cachedDays = dayList;
+    saveState();
+    populateDropdown();
+    setSyncBadge("DB同期済", "ok");
+    showStatus("最新のDBを読み込みました。", false);
   } catch (e) {
     setSyncBadge("ローカル表示", "err");
     showStatus("DB読込失敗（内蔵サンプル表示中）: " + e.message, true);
   }
-}
-
-async function pushDaysToGitHub(updatedList) {
-  const { owner, repo, branch, path, token } = state.gh;
-  if (!token) {
-    throw new Error("GitHub Tokenが未設定です。「⚙ GitHub DB設定」でTokenを保存してください。");
-  }
-  const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
-  const headers = {
-    "Authorization": `Bearer ${token}`,
-    "Accept": "application/vnd.github+json",
-    "Content-Type": "application/json"
-  };
-
-  let sha = undefined;
-  const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`, { headers, cache: "no-store" });
-  if (getRes.ok) {
-    const info = await getRes.json();
-    sha = info.sha;
-  } else if (getRes.status !== 404) {
-    const errObj = await getRes.json().catch(() => ({}));
-    throw new Error(`取得エラー(${getRes.status}): ${errObj.message || "権限確認"}`);
-  }
-
-  const jsonText = JSON.stringify(updatedList, null, 2);
-  const bytes = new TextEncoder().encode(jsonText);
-  let bin = "";
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  const b64 = btoa(bin);
-
-  const putBody = {
-    message: "Update palsystem_recipes.json via GeroKitchen Pal",
-    content: b64,
-    branch: branch
-  };
-  if (sha) putBody.sha = sha;
-
-  const putRes = await fetch(apiUrl, {
-    method: "PUT",
-    headers,
-    body: JSON.stringify(putBody)
-  });
-  if (!putRes.ok) {
-    const errObj = await putRes.json().catch(() => ({}));
-    throw new Error(`保存エラー(${putRes.status}): ${errObj.message || "Token権限確認"}`);
-  }
-  return true;
 }
 
 function sortDays(list) {
@@ -3167,17 +2631,36 @@ function switchTab(tab) {
   document.getElementById("tab-ing").classList.toggle("active", tab === "ing");
 }
 
-function toggleCheck(key) {
-  state.checks[key] = !state.checks[key];
+function setTimeSpecMode(mode) {
+  state.timeSpecMode = mode === "end" ? "end" : "start";
   saveState();
   renderView();
 }
 
-function resetChecks() {
+function onSpecTimeInput(val) {
+  state.specMinutes = GeroCommon.parseTimeToMinutes(val);
+  saveState();
+  renderView();
+}
+
+function setNowTime() {
+  const now = new Date();
+  state.specMinutes = now.getHours() * 60 + now.getMinutes();
+  saveState();
+  renderView();
+}
+
+function toggleStepCheck(key) {
+  state.stepChecks[key] = !state.stepChecks[key];
+  saveState();
+  renderView();
+}
+
+function resetStepChecks() {
   if (state.selectedView === "__LIST__") return;
   const id = state.selectedView;
-  Object.keys(state.checks).forEach(k => {
-    if (k.startsWith(id + ":")) delete state.checks[k];
+  Object.keys(state.stepChecks).forEach(k => {
+    if (k.startsWith(id + ":")) delete state.stepChecks[k];
   });
   saveState();
   renderView();
@@ -3190,69 +2673,22 @@ function dishBadgeClass(dish) {
   return "tag-main";
 }
 
-function formatMinutes(totalMin) {
-  const h = Math.floor(totalMin / 60) % 24;
-  const m = totalMin % 60;
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-}
-
-function onStartTimeChange(val) {
-  state.startMinutes = parseInt(val, 10) || 1020;
-  saveState();
-  renderView();
-}
-
-function getStepOffset(st) {
-  if (typeof st.offsetMin === "number") return st.offsetMin;
-  if (typeof st.relMin === "number") return st.relMin;
-  if (typeof st.time === "string") {
-    const mPlus = st.time.match(/^\+?(\d+)/);
-    if (mPlus && !st.time.includes(":")) return parseInt(mPlus[1], 10);
-    const mClock = st.time.match(/^(\d{1,2}):(\d{2})$/);
-    if (mClock) {
-      const mins = parseInt(mClock[1], 10) * 60 + parseInt(mClock[2], 10);
-      return Math.max(0, mins - 1020);
-    }
-  }
-  return null;
-}
-
-function getStepAbsTime(st) {
-  const base = (typeof state.startMinutes === "number") ? state.startMinutes : 1020;
-  const off = getStepOffset(st);
-  if (off !== null) {
-    return formatMinutes(base + off);
-  }
-  return st.time || "";
-}
-
-function getGroupHeaderLabel(grp) {
-  const base = (typeof state.startMinutes === "number") ? state.startMinutes : 1020;
-  const cleanTitle = (grp.title || "").replace(/^\d{1,2}:\d{2}〜(?:\d{1,2}:\d{2})?[｜\|\s]*/, "");
-  const offsets = (grp.steps || []).map(getStepOffset).filter(v => v !== null);
-  if (offsets.length > 0) {
-    const startStr = formatMinutes(base + Math.min(...offsets));
-    return `${startStr}〜 ${cleanTitle}`;
-  }
-  return cleanTitle;
-}
-
 function renderView() {
   const listPanel = document.getElementById("view-list");
   const stepsPanel = document.getElementById("tab-steps");
   const ingPanel = document.getElementById("tab-ing");
-  const progWrap = document.getElementById("progressWrap");
+  const schedBar = document.getElementById("scheduleBar");
   const detailTabs = document.getElementById("detailTabs");
 
   if (state.selectedView === "__LIST__") {
-    progWrap.style.display = "none";
+    schedBar.style.display = "none";
     detailTabs.style.display = "none";
     listPanel.classList.add("active");
     stepsPanel.classList.remove("active");
     ingPanel.classList.remove("active");
 
     if (dayList.length === 0) {
-      listPanel.innerHTML = `<div class="empty-state">登録済みの献立がありません。<br>右上の「＋取込/DB」から @palsystem のJSONまたはCSVを取り込んでください。</div>`;
+      listPanel.innerHTML = `<div class="empty-state">登録済みの献立がありません。<br>右上の「✎ 編集/取込」からJSONを取り込んでください。</div>`;
       return;
     }
 
@@ -3273,7 +2709,6 @@ function renderView() {
     return;
   }
 
-  // Detail View for Selected Date
   const day = dayList.find(d => d.id === state.selectedView);
   if (!day) {
     state.selectedView = "__LIST__";
@@ -3281,14 +2716,25 @@ function renderView() {
     return;
   }
 
-  progWrap.style.display = "block";
+  schedBar.style.display = "block";
   detailTabs.style.display = "grid";
   listPanel.classList.remove("active");
   switchTab(state.activeTab || "steps");
 
-  let totalItems = 0, doneItems = 0;
+  const isEnd = state.timeSpecMode === "end";
+  document.getElementById("modeStartBtn").classList.toggle("active", !isEnd);
+  document.getElementById("modeEndBtn").classList.toggle("active", isEnd);
 
-  // Steps (17:00 Absolute Schedule)
+  const specMin = (typeof state.specMinutes === "number") ? state.specMinutes : 1020;
+  document.getElementById("specTimeInput").value = GeroCommon.formatMinutes(specMin);
+
+  const baseStart = GeroCommon.getBaseStartMinutes(day, state);
+  const estEnd = baseStart + GeroCommon.getMaxOffset(day);
+  document.getElementById("scheduleSummary").textContent = isEnd
+    ? `完了指定 ${GeroCommon.formatMinutes(specMin)} → 開始 ${GeroCommon.formatMinutes(baseStart)}`
+    : `開始指定 ${GeroCommon.formatMinutes(baseStart)} → 完了目安 ${GeroCommon.formatMinutes(estEnd)}`;
+  document.getElementById("timeHint").textContent = day.dayLabel || "";
+
   let stepsHtml = "";
   if (day.dishes) {
     stepsHtml += `<div class="note-box" style="margin-top:0;margin-bottom:8px;">
@@ -3296,26 +2742,22 @@ function renderView() {
     </div>`;
   }
   (day.groups || []).forEach((grp, gIdx) => {
-    stepsHtml += `<div class="step-group"><div class="group-header">${getGroupHeaderLabel(grp)}</div>`;
+    stepsHtml += `<div class="step-group"><div class="group-header">${GeroCommon.getGroupHeaderLabel(day, grp, state)}</div>`;
     (grp.steps || []).forEach((st, stIdx) => {
       const key = `${day.id}:st:${gIdx}:${stIdx}`;
-      const done = !!state.checks[key];
-      totalItems++;
-      if (done) doneItems++;
+      const done = !!state.stepChecks[key];
       let tmrBtns = "";
       if (st.timers && st.timers.length) {
-        tmrBtns = `<div class="step-actions">` + st.timers.map((t, tIdx) => {
-          const chainBadge = t.chain ? " ⏭連続" : "";
-          return `<button class="tmr-chip" onclick="startStepTimer(${gIdx},${stIdx},${tIdx})">⏱ ${t.label}${chainBadge}</button>`;
+        tmrBtns = `<div class="step-actions">` + st.timers.map(t => {
+          return `<a class="android-clock-btn" href="${GeroCommon.buildAndroidClockIntentUrl(t.sec, t.label)}">⏰ ${t.label}</a>`;
         }).join("") + `</div>`;
       }
-      const absStr = getStepAbsTime(st);
-      const timeBadge = absStr ? `<span class="abs-time">${absStr}</span>` : "";
+      const absStr = GeroCommon.getStepAbsTime(day, st, stIdx, state);
       const dishBadge = st.dish ? `<span class="dish-tag ${dishBadgeClass(st.dish)}">${st.dish}</span>` : "";
       stepsHtml += `<div class="step-card ${done ? 'done' : ''}">
-        <input type="checkbox" class="step-chk" ${done ? 'checked' : ''} onchange="toggleCheck('${key}')">
+        <input type="checkbox" class="step-chk" ${done ? 'checked' : ''} onchange="toggleStepCheck('${key}')">
         <div class="step-body">
-          <div class="step-meta-row">${timeBadge}${dishBadge}</div>
+          <div class="step-meta-row"><span class="abs-time">${absStr}</span>${dishBadge}</div>
           <div class="step-text">${st.text}</div>
           ${tmrBtns}
         </div>
@@ -3326,19 +2768,11 @@ function renderView() {
   if (day.notes) stepsHtml += `<div class="note-box">${day.notes}</div>`;
   stepsPanel.innerHTML = stepsHtml;
 
-  // Ingredients
   let ingHtml = "";
-  let foundNext = false;
-  (day.sections || []).forEach((sec, sIdx) => {
-    ingHtml += `<div class="sec-title"><span>${sec.title}</span><span>タップで準備済</span></div><div class="ing-list">`;
+  (day.sections || []).forEach(sec => {
+    ingHtml += `<div class="sec-title"><span>${sec.title}</span></div><div class="ing-list">`;
     (sec.items || []).forEach((it, iIdx) => {
-      const key = `${day.id}:ing:${sIdx}:${iIdx}`;
-      const done = !!state.checks[key];
-      totalItems++;
-      if (done) doneItems++;
-      const isNext = !done && !foundNext;
-      if (isNext) foundNext = true;
-      ingHtml += `<div class="ing-item ${done ? 'done' : ''} ${isNext ? 'next-up' : ''}" onclick="toggleCheck('${key}')">
+      ingHtml += `<div class="ing-item">
         <div class="ing-left"><span class="ord-badge">${it.o || (iIdx + 1)}</span><span>${it.n}</span></div>
         <span class="ing-amt">${it.a}</span>
       </div>`;
@@ -3346,16 +2780,6 @@ function renderView() {
     ingHtml += `</div>`;
   });
   ingPanel.innerHTML = ingHtml;
-
-  const pct = totalItems ? Math.round((doneItems / totalItems) * 100) : 0;
-  document.getElementById("progText").textContent = `進捗 ${doneItems}/${totalItems} (${pct}%)`;
-  document.getElementById("timeHint").textContent = day.dayLabel || "";
-  const sm = (typeof state.startMinutes === "number") ? state.startMinutes : 1020;
-  const sld = document.getElementById("startTimeSlider");
-  const sval = document.getElementById("startTimeVal");
-  if (sld) sld.value = sm;
-  if (sval) sval.textContent = formatMinutes(sm);
-  document.getElementById("progFill").style.width = pct + "%";
 }
 
 async function deleteDayEntry(id) {
@@ -3365,16 +2789,16 @@ async function deleteDayEntry(id) {
   if (!confirm(`「${label}」を使用済みとしてDBから完全に削除しますか？`)) return;
 
   const nextList = dayList.filter(d => d.id !== id);
-  // Clean up local checks for deleted day
-  Object.keys(state.checks).forEach(k => {
-    if (k.startsWith(id + ":")) delete state.checks[k];
+  Object.keys(state.stepChecks).forEach(k => {
+    if (k.startsWith(id + ":")) delete state.stepChecks[k];
   });
 
   setSyncBadge("削除同期中...", "");
   try {
-    await pushDaysToGitHub(nextList);
+    await GeroCommon.pushGitHubJson(state.gh, nextList, "Delete day entry via GeroKitchen Pal");
     dayList = nextList;
     state.cachedDays = nextList;
+    if (state.selectedView === id) state.selectedView = "__LIST__";
     saveState();
     setSyncBadge("削除完了", "ok");
     populateDropdown();
@@ -3384,11 +2808,54 @@ async function deleteDayEntry(id) {
   }
 }
 
-/* Import & DB Settings Modal */
+async function deleteSelectedDay() {
+  if (state.selectedView === "__LIST__") return;
+  await deleteDayEntry(state.selectedView);
+  closeModal();
+}
+
+async function saveDayEdit() {
+  if (state.selectedView === "__LIST__") return;
+  const idx = dayList.findIndex(d => d.id === state.selectedView);
+  if (idx === -1) return;
+  const day = JSON.parse(JSON.stringify(dayList[idx]));
+  day.dayLabel = document.getElementById("edDayLabel").value.trim() || day.dayLabel || day.date;
+  day.dishes = {
+    main: document.getElementById("edMain").value.trim() || "主菜",
+    sub: document.getElementById("edSub").value.trim() || "副菜",
+    soup: document.getElementById("edSoup").value.trim() || "汁物"
+  };
+  day.title = `${day.dishes.main}献立`;
+  day.sections = [{ title: `材料（${day.dayLabel}）`, items: GeroCommon.parseIngLines(document.getElementById("edIngText").value) }];
+  day.groups = [{ title: "段取りタイムスケジュール", steps: GeroCommon.parseStepLines(document.getElementById("edStepText").value, "全体") }];
+
+  const nextList = [...dayList];
+  nextList[idx] = day;
+
+  const btn = document.getElementById("edSaveBtn");
+  btn.disabled = true;
+  btn.textContent = "保存中...";
+  try {
+    await GeroCommon.pushGitHubJson(state.gh, nextList, "Edit day entry via GeroKitchen Pal");
+    dayList = nextList;
+    state.cachedDays = nextList;
+    saveState();
+    setSyncBadge("DB更新完了", "ok");
+    populateDropdown();
+    closeModal();
+  } catch (e) {
+    showStatus(e.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "保存（DB反映）";
+  }
+}
+
 function openModal(mode) {
   document.getElementById("ioModal").classList.add("open");
   document.getElementById("modalStatus").style.display = "none";
-  setModalMode(mode || "import");
+  const targetMode = (mode === "edit" && state.selectedView === "__LIST__") ? "import" : (mode || "import");
+  setModalMode(targetMode);
 }
 
 function closeModal() {
@@ -3397,18 +2864,38 @@ function closeModal() {
 
 function setModalMode(mode) {
   document.getElementById("modalStatus").style.display = "none";
-  document.getElementById("modeImportBtn").classList.toggle("active", mode === "import");
-  document.getElementById("modeDbBtn").classList.toggle("active", mode === "db");
-  document.getElementById("importArea").style.display = mode === "import" ? "block" : "none";
-  document.getElementById("dbArea").style.display = mode === "db" ? "block" : "none";
-  document.getElementById("modalTitle").textContent = mode === "import" ? "献立データ新規取込（追加）" : "GitHub DB設定";
+  const canEdit = state.selectedView !== "__LIST__";
+  const actualMode = (mode === "edit" && !canEdit) ? "import" : mode;
 
-  if (mode === "db") {
+  document.getElementById("modeImportBtn").classList.toggle("active", actualMode === "import");
+  document.getElementById("modeEditBtn").classList.toggle("active", actualMode === "edit");
+  document.getElementById("modeDbBtn").classList.toggle("active", actualMode === "db");
+  document.getElementById("modeEditBtn").disabled = !canEdit;
+
+  document.getElementById("importArea").style.display = actualMode === "import" ? "block" : "none";
+  document.getElementById("editArea").style.display = actualMode === "edit" ? "block" : "none";
+  document.getElementById("dbArea").style.display = actualMode === "db" ? "block" : "none";
+
+  if (actualMode === "db") {
+    document.getElementById("modalTitle").textContent = "GitHub DB設定";
     document.getElementById("ghOwner").value = state.gh.owner || "";
     document.getElementById("ghRepo").value = state.gh.repo || "";
     document.getElementById("ghBranch").value = state.gh.branch || "main";
     document.getElementById("ghPath").value = state.gh.path || "palsystem_recipes.json";
     document.getElementById("ghToken").value = state.gh.token || "";
+  } else if (actualMode === "edit") {
+    document.getElementById("modalTitle").textContent = "表示中レシピ編集";
+    const day = dayList.find(d => d.id === state.selectedView);
+    if (day) {
+      document.getElementById("edDayLabel").value = day.dayLabel || day.date || day.id;
+      document.getElementById("edMain").value = (day.dishes && day.dishes.main) || "";
+      document.getElementById("edSub").value = (day.dishes && day.dishes.sub) || "";
+      document.getElementById("edSoup").value = (day.dishes && day.dishes.soup) || "";
+      document.getElementById("edIngText").value = (day.sections || []).flatMap(s => (s.items || []).map(i => `${i.n} ${i.a}`)).join("\n");
+      document.getElementById("edStepText").value = (day.groups || []).flatMap(g => (g.steps || []).map(s => s.text)).join("\n");
+    }
+  } else {
+    document.getElementById("modalTitle").textContent = "献立データ JSON取込";
   }
 }
 
@@ -3426,115 +2913,45 @@ function handleFileSelect(ev) {
   const file = ev.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = e => {
-    document.getElementById("importText").value = e.target.result;
-  };
+  reader.onload = e => { document.getElementById("importText").value = e.target.result; };
   reader.readAsText(file, "UTF-8");
-}
-
-function parseCsvRows(text) {
-  // Simple RFC4180 CSV parser supporting quoted fields
-  const rows = [];
-  let row = [], val = "", inQuotes = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i], nxt = text[i + 1];
-    if (inQuotes) {
-      if (ch === '"' && nxt === '"') { val += '"'; i++; }
-      else if (ch === '"') { inQuotes = false; }
-      else { val += ch; }
-    } else {
-      if (ch === '"') { inQuotes = true; }
-      else if (ch === ',') { row.push(val.trim()); val = ""; }
-      else if (ch === '\r' && nxt === '\n') { row.push(val.trim()); rows.push(row); row = []; val = ""; i++; }
-      else if (ch === '\n' || ch === '\r') { row.push(val.trim()); rows.push(row); row = []; val = ""; }
-      else { val += ch; }
-    }
-  }
-  if (val.length > 0 || row.length > 0) { row.push(val.trim()); rows.push(row); }
-  if (rows.length < 2) throw new Error("CSVの行数が不足しています");
-
-  const headers = rows[0];
-  const dayMap = new Map();
-
-  for (let r = 1; r < rows.length; r++) {
-    const cols = rows[r];
-    if (cols.length < 2) continue;
-    const obj = {};
-    headers.forEach((h, idx) => obj[h] = cols[idx] || "");
-    const dateKey = obj.date || obj.id;
-    if (!dateKey) continue;
-
-    if (!dayMap.has(dateKey)) {
-      dayMap.set(dateKey, {
-        id: dateKey,
-        date: dateKey,
-        dayLabel: obj.dayLabel || dateKey,
-        title: obj.title || obj.main || dateKey,
-        dishes: { main: obj.main || "", sub: obj.sub || "", soup: obj.soup || "" },
-        notes: obj.notes || "",
-        sections: [
-          { title: `主菜：${obj.main || "主菜"}`, items: [] },
-          { title: `副菜：${obj.sub || "副菜"}`, items: [] },
-          { title: `汁物：${obj.soup || "汁物"}`, items: [] }
-        ],
-        groups: [{ title: "段取りタイムスケジュール", steps: [] }]
-      });
-    }
-    const entry = dayMap.get(dateKey);
-    if (obj.rowType === "ing") {
-      const secIdx = obj.dish === "副菜" ? 1 : obj.dish === "汁物" ? 2 : 0;
-      entry.sections[secIdx].items.push({
-        o: entry.sections[secIdx].items.length + 1,
-        n: obj.itemOrStep,
-        a: obj.amount || "適量"
-      });
-    } else if (obj.rowType === "step") {
-      const secVal = parseInt(obj.timerSec, 10) || 0;
-      const timers = secVal > 0 ? [{ label: obj.timerLabel || `${Math.round(secVal/60)}分`, sec: secVal }] : [];
-      entry.groups[0].steps.push({
-        offsetMin: obj.offsetMin !== undefined && obj.offsetMin !== "" ? parseInt(obj.offsetMin, 10) : undefined,
-        time: obj.time || "",
-        dish: obj.dish || "",
-        text: obj.itemOrStep,
-        timers
-      });
-    }
-  }
-  return Array.from(dayMap.values());
 }
 
 async function executeImport() {
   const raw = document.getElementById("importText").value.trim();
-  if (!raw) {
-    showStatus("JSONまたはCSVデータを貼り付けてください。", true);
-    return;
-  }
+  if (!raw) { showStatus("JSONデータを貼り付けるかファイルを選択してください。", true); return; }
 
   let incoming = [];
   try {
-    if (raw.startsWith("[") || raw.startsWith("{")) {
-      const parsed = JSON.parse(raw);
-      incoming = Array.isArray(parsed) ? parsed : [parsed];
-    } else {
-      incoming = parseCsvRows(raw);
-    }
+    const parsed = JSON.parse(raw);
+    incoming = Array.isArray(parsed) ? parsed : [parsed];
   } catch (e) {
-    showStatus("データ解析エラー: " + e.message, true);
+    showStatus("JSON構文エラー: " + e.message, true);
     return;
   }
 
-  if (!incoming.length) {
-    showStatus("取り込めるデータが見つかりませんでした。", true);
-    return;
-  }
+  if (!incoming.length) { showStatus("取り込めるデータが見つかりませんでした。", true); return; }
 
-  // Merge: append new dates, update if same id exists, keep all other existing dates intact
   const mergedMap = new Map();
   dayList.forEach(d => mergedMap.set(d.id, d));
-  incoming.forEach(item => {
-    const id = item.id || item.date || ("day_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
-    item.id = id;
-    mergedMap.set(id, item);
+  incoming.forEach((item, i) => {
+    if (!item || typeof item !== "object") return;
+    const id = item.id || item.date || ("day_" + Date.now() + "_" + i);
+    const dishes = item.dishes || {
+      main: item.name || item.title || "主菜",
+      sub: "副菜",
+      soup: "汁物"
+    };
+    mergedMap.set(id, {
+      ...item,
+      id,
+      date: item.date || id,
+      dayLabel: item.dayLabel || item.date || item.name || id,
+      title: item.title || item.name || dishes.main,
+      dishes,
+      sections: Array.isArray(item.sections) ? item.sections : [],
+      groups: Array.isArray(item.groups) ? item.groups : []
+    });
   });
   const nextList = sortDays(Array.from(mergedMap.values()));
 
@@ -3542,7 +2959,7 @@ async function executeImport() {
   btn.disabled = true;
   btn.textContent = "GitHub DBへ追加中...";
   try {
-    await pushDaysToGitHub(nextList);
+    await GeroCommon.pushGitHubJson(state.gh, nextList, "Import palsystem_recipes.json via GeroKitchen Pal");
     dayList = nextList;
     state.cachedDays = nextList;
     state.selectedView = "__LIST__";
@@ -3555,189 +2972,7 @@ async function executeImport() {
     showStatus(e.message, true);
   } finally {
     btn.disabled = false;
-    btn.textContent = "新規追加してDB保存";
-  }
-}
-
-/* Timer Engine */
-let timer = {
-  running: false,
-  ringing: false,
-  remSec: 0,
-  label: "タイマー待機中",
-  nextTimer: null,
-  interval: null
-};
-let audioCtx = null;
-let ringInterval = null;
-
-function playBeep() {
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === "suspended") audioCtx.resume();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-    osc.frequency.setValueAtTime(1174, audioCtx.currentTime + 0.12);
-    gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + 0.45);
-  } catch (e) {}
-}
-
-function getAllTimersFlat(day) {
-  const list = [];
-  (day.groups || []).forEach((g, gIdx) => {
-    (g.steps || []).forEach((s, sIdx) => {
-      (s.timers || []).forEach((t, tIdx) => {
-        list.push({ gIdx, sIdx, tIdx, label: t.label, sec: t.sec, chain: !!t.chain });
-      });
-    });
-  });
-  return list;
-}
-
-function startStepTimer(gIdx, sIdx, tIdx) {
-  const day = dayList.find(d => d.id === state.selectedView);
-  if (!day) return;
-  const flat = getAllTimersFlat(day);
-  const idx = flat.findIndex(x => x.gIdx === gIdx && x.sIdx === sIdx && x.tIdx === tIdx);
-  if (idx === -1) return;
-  const cur = flat[idx];
-  const nxt = (cur.chain && flat[idx + 1]) ? flat[idx + 1] : null;
-  launchTimer(cur.label, cur.sec, nxt);
-}
-
-function launchTimer(label, sec, nextTimer) {
-  stopRinging();
-  clearInterval(timer.interval);
-  timer.label = label;
-  timer.remSec = sec;
-  timer.nextTimer = nextTimer;
-  timer.running = true;
-  if (!audioCtx) {
-    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
-  }
-  timer.interval = setInterval(() => {
-    if (!timer.running) return;
-    timer.remSec--;
-    if (timer.remSec <= 0) {
-      timer.remSec = 0;
-      timer.running = false;
-      clearInterval(timer.interval);
-      triggerAlarm();
-    }
-    updateTimerUI();
-  }, 1000);
-  updateTimerUI();
-}
-
-function triggerAlarm() {
-  timer.ringing = true;
-  playBeep();
-  ringInterval = setInterval(playBeep, 1200);
-  if ("Notification" in window && Notification.permission === "granted") {
-    new Notification("GeroKitchen Pal タイマー終了", { body: timer.label });
-  }
-  updateTimerUI();
-}
-
-function stopRinging() {
-  timer.ringing = false;
-  clearInterval(ringInterval);
-  ringInterval = null;
-}
-
-function toggleTimerPause() {
-  if (timer.remSec <= 0) return;
-  timer.running = !timer.running;
-  updateTimerUI();
-}
-
-function handleTimerAction() {
-  if (timer.ringing) {
-    stopRinging();
-    if (timer.nextTimer) {
-      const day = dayList.find(d => d.id === state.selectedView);
-      const flat = day ? getAllTimersFlat(day) : [];
-      const idx = flat.findIndex(x => x.gIdx === timer.nextTimer.gIdx && x.sIdx === timer.nextTimer.sIdx && x.tIdx === timer.nextTimer.tIdx);
-      const following = (idx !== -1 && flat[idx].chain && flat[idx + 1]) ? flat[idx + 1] : null;
-      launchTimer(timer.nextTimer.label, timer.nextTimer.sec, following);
-      return;
-    }
-    timer.label = "完了";
-    updateTimerUI();
-    return;
-  }
-  if (timer.remSec === 0) {
-    launchTimer("クイックタイマー", 60, null);
-  } else {
-    timer.remSec += 60;
-    updateTimerUI();
-  }
-}
-
-function updateTimerUI() {
-  const bar = document.getElementById("timerBar");
-  const lbl = document.getElementById("tmrLabel");
-  const dig = document.getElementById("tmrDigits");
-  const pBtn = document.getElementById("tmrPauseBtn");
-  const aBtn = document.getElementById("tmrActionBtn");
-
-  bar.classList.toggle("ringing", timer.ringing);
-  const h = Math.floor(timer.remSec / 3600);
-  const m = Math.floor((timer.remSec % 3600) / 60);
-  const s = timer.remSec % 60;
-  dig.textContent = h > 0
-    ? `${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`
-    : `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
-
-  if (timer.ringing) {
-    lbl.textContent = `🔔 終了: ${timer.label}` + (timer.nextTimer ? `（停止で次へ: ${timer.nextTimer.label}）` : "");
-    pBtn.style.display = "none";
-    aBtn.className = "t-btn danger";
-    aBtn.textContent = timer.nextTimer ? "停止 → 次へ" : "停止";
-    document.title = `🔔 ${timer.label} - GeroKitchen Pal`;
-  } else if (timer.remSec > 0) {
-    lbl.textContent = timer.label + (timer.nextTimer ? ` ⏭ 次: ${timer.nextTimer.label}` : "");
-    pBtn.style.display = "inline-block";
-    pBtn.textContent = timer.running ? "一時停止" : "再開";
-    aBtn.className = "t-btn primary";
-    aBtn.textContent = "＋1分";
-    document.title = `${dig.textContent} - GeroKitchen Pal`;
-  } else {
-    lbl.textContent = timer.label;
-    pBtn.style.display = "none";
-    aBtn.className = "t-btn primary";
-    aBtn.textContent = "＋1分";
-    document.title = "GeroKitchen Pal";
-  }
-}
-
-/* Wake Lock */
-let wakeLock = null;
-async function toggleWakeLock() {
-  const btn = document.getElementById("wakeBtn");
-  if (wakeLock) {
-    await wakeLock.release();
-    wakeLock = null;
-    btn.textContent = "点灯:OFF";
-    btn.classList.remove("active");
-  } else if ("wakeLock" in navigator) {
-    try {
-      wakeLock = await navigator.wakeLock.request("screen");
-      btn.textContent = "点灯:ON";
-      btn.classList.add("active");
-      wakeLock.addEventListener("release", () => {
-        wakeLock = null;
-        btn.textContent = "点灯:OFF";
-        btn.classList.remove("active");
-      });
-    } catch (e) {}
+    btn.textContent = "JSONを取込（DB保存）";
   }
 }
 
