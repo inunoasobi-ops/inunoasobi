@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>GeroKitchen Pal</title>
-<link rel="stylesheet" href="./css/common.css?v=20261204.3">
+<link rel="stylesheet" href="./css/common.css?v=20261205.1">
 </head>
 <body class="theme-pal">
 <div id="app">
@@ -51,6 +51,16 @@
     <div id="view-list" class="panel active"></div>
     <div id="tab-steps" class="panel"></div>
     <div id="tab-ing" class="panel"></div>
+    <section class="gemini-question-area" id="geminiQuestionArea" hidden>
+      <h2>この献立についてGeminiに質問</h2>
+      <p>質問と表示中の献立情報をコピーします。Gemini側で貼り付けて送信してください。</p>
+      <label class="fld" for="geminiQuestion">質問
+        <textarea id="geminiQuestion" placeholder="例：この献立を同時進行で作るコツは？"></textarea>
+      </label>
+      <button type="button" class="full-btn" onclick="askGeminiAboutCurrentDay()">質問をコピーしてGeminiを開く</button>
+      <p class="gemini-question-status" id="geminiQuestionStatus" role="status" aria-live="polite"></p>
+      <a class="gemini-link" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Geminiを開く</a>
+    </section>
   </main>
 
   <!-- Edit / JSON Import / GitHub DB Modal -->
@@ -142,7 +152,7 @@
   </div>
 </div>
 
-<script src="./js/common.js?v=20261204.3"></script>
+<script src="./js/common.js?v=20261205.1"></script>
 <script>
 
 const STORE_KEY = "gerokitchen_pal_v3";
@@ -306,10 +316,12 @@ function renderView() {
   const ingPanel = document.getElementById("tab-ing");
   const schedBar = document.getElementById("scheduleBar");
   const detailTabs = document.getElementById("detailTabs");
+  const geminiQuestionArea = document.getElementById("geminiQuestionArea");
 
   if (state.selectedView === "__LIST__") {
     schedBar.style.display = "none";
     detailTabs.style.display = "none";
+    geminiQuestionArea.hidden = true;
     listPanel.classList.add("active");
     stepsPanel.classList.remove("active");
     ingPanel.classList.remove("active");
@@ -345,6 +357,7 @@ function renderView() {
 
   schedBar.style.display = "block";
   detailTabs.style.display = "grid";
+  geminiQuestionArea.hidden = false;
   listPanel.classList.remove("active");
   switchTab(state.activeTab || "steps");
 
@@ -409,6 +422,58 @@ function renderView() {
     ingHtml += `</div>`;
   });
   ingPanel.innerHTML = ingHtml;
+}
+
+function setGeminiQuestionStatus(message, isError) {
+  const status = document.getElementById("geminiQuestionStatus");
+  status.textContent = message;
+  status.classList.toggle("error", isError);
+}
+
+function askGeminiAboutCurrentDay() {
+  const question = document.getElementById("geminiQuestion").value.trim();
+  if (!question) {
+    setGeminiQuestionStatus("質問を入力してください。", true);
+    document.getElementById("geminiQuestion").focus();
+    return;
+  }
+
+  const day = dayList.find(item => item.id === state.selectedView);
+  if (!day) {
+    setGeminiQuestionStatus("献立を選択してください。", true);
+    return;
+  }
+  const dishes = day.dishes || {};
+  const ingredients = (day.sections || []).map(section =>
+    `${section.title}\n${(section.items || []).map(item => `- ${item.n}: ${item.a}`).join("\n")}`
+  ).join("\n\n");
+  const steps = (day.groups || []).map(group =>
+    `${group.title}\n${(group.steps || []).map(step => {
+      const timers = (step.timers || []).map(timer => timer.label).join("、");
+      return `- ${step.text}${timers ? `（タイマー: ${timers}）` : ""}`;
+    }).join("\n")}`
+  ).join("\n\n");
+  const prompt = [
+    "次の献立レシピについて、最後の質問に日本語で回答してください。",
+    `日付・献立: ${day.dayLabel || day.date || day.id}`,
+    `料理名: 主菜 ${dishes.main || "-"} / 副菜 ${dishes.sub || "-"} / 汁物 ${dishes.soup || "-"}`,
+    `メモ: ${day.notes || "-"}`,
+    `材料:\n${ingredients || "記載なし"}`,
+    `手順:\n${steps || "記載なし"}`,
+    `質問: ${question}`
+  ].join("\n\n");
+
+  setGeminiQuestionStatus("質問文をコピーしています...", false);
+  GeroCommon.copyPromptAndOpenGemini(prompt).then(opened => {
+    setGeminiQuestionStatus(
+      opened
+        ? "質問文をコピーしました。Gemini側で貼り付けて送信してください。"
+        : "質問文をコピーしました。下の「Geminiを開く」から開いて貼り付けてください。",
+      false
+    );
+  }).catch(error => {
+    setGeminiQuestionStatus(error.message, true);
+  });
 }
 
 async function deleteDayEntry(id) {

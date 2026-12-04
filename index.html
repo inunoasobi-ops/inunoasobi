@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>GeroKitchen</title>
-<link rel="stylesheet" href="./css/common.css?v=20261204.3">
+<link rel="stylesheet" href="./css/common.css?v=20261205.1">
 </head>
 <body>
 <div id="app">
@@ -51,6 +51,16 @@
   <main>
     <div id="tab-steps" class="panel active"></div>
     <div id="tab-ing" class="panel"></div>
+    <section class="gemini-question-area">
+      <h2>このレシピについてGeminiに質問</h2>
+      <p>質問と表示中のレシピ情報をコピーします。Gemini側で貼り付けて送信してください。</p>
+      <label class="fld" for="geminiQuestion">質問
+        <textarea id="geminiQuestion" placeholder="例：このレシピを前日に準備する場合の注意点は？"></textarea>
+      </label>
+      <button type="button" class="full-btn" onclick="askGeminiAboutCurrentRecipe()">質問をコピーしてGeminiを開く</button>
+      <p class="gemini-question-status" id="geminiQuestionStatus" role="status" aria-live="polite"></p>
+      <a class="gemini-link" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Geminiを開く</a>
+    </section>
   </main>
 
   <!-- Water Temp Modal -->
@@ -175,7 +185,7 @@
   </div>
 </div>
 
-<script src="./js/common.js?v=20261204.3"></script>
+<script src="./js/common.js?v=20261205.1"></script>
 <script>
 
 const STORE_KEY = "gerokitchen_db_v3";
@@ -359,6 +369,58 @@ function getComputedSections(rec) {
     ];
   }
   return rec.sections || [];
+}
+
+function setGeminiQuestionStatus(message, isError) {
+  const status = document.getElementById("geminiQuestionStatus");
+  status.textContent = message;
+  status.classList.toggle("error", isError);
+}
+
+function askGeminiAboutCurrentRecipe() {
+  const question = document.getElementById("geminiQuestion").value.trim();
+  if (!question) {
+    setGeminiQuestionStatus("質問を入力してください。", true);
+    document.getElementById("geminiQuestion").focus();
+    return;
+  }
+
+  const recipe = currentRecipe();
+  if (!recipe) {
+    setGeminiQuestionStatus("レシピを読み込めていません。", true);
+    return;
+  }
+  const ingredients = getComputedSections(recipe).map(section =>
+    `${section.title}\n${(section.items || []).map(item => `- ${item.n}: ${item.a}`).join("\n")}`
+  ).join("\n\n");
+  const steps = (recipe.groups || []).map(group =>
+    `${group.title}\n${(group.steps || []).map(step => {
+      const timers = (step.timers || []).map(timer => timer.label).join("、");
+      return `- ${step.text}${timers ? `（タイマー: ${timers}）` : ""}`;
+    }).join("\n")}`
+  ).join("\n\n");
+  const prompt = [
+    "次のレシピについて、最後の質問に日本語で回答してください。",
+    `料理名: ${recipe.name}`,
+    `カテゴリ: ${recipe.cat || "-"}`,
+    `目安時間: ${recipe.timeHint || "-"}`,
+    `メモ: ${recipe.notes || "-"}`,
+    `材料:\n${ingredients || "記載なし"}`,
+    `手順:\n${steps || "記載なし"}`,
+    `質問: ${question}`
+  ].join("\n\n");
+
+  setGeminiQuestionStatus("質問文をコピーしています...", false);
+  GeroCommon.copyPromptAndOpenGemini(prompt).then(opened => {
+    setGeminiQuestionStatus(
+      opened
+        ? "質問文をコピーしました。Gemini側で貼り付けて送信してください。"
+        : "質問文をコピーしました。下の「Geminiを開く」から開いて貼り付けてください。",
+      false
+    );
+  }).catch(error => {
+    setGeminiQuestionStatus(error.message, true);
+  });
 }
 
 function toggleStepCheck(key) {

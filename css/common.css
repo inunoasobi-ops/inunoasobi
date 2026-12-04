@@ -572,6 +572,38 @@ textarea { min-height: 105px; font-family: inherit; line-height: 1.45; }
   font-size: 13px;
   line-height: 1.6;
 }
+.gemini-question-area {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.gemini-question-area[hidden] { display: none; }
+.gemini-question-area h2 {
+  margin: 0 0 5px;
+  color: var(--accent);
+  font-size: 13px;
+}
+.gemini-question-area > p {
+  margin: 0 0 7px;
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+.gemini-question-area textarea { min-height: 68px; }
+.gemini-question-status {
+  min-height: 0;
+  margin-top: 6px !important;
+  color: var(--green) !important;
+}
+.gemini-question-status.error { color: var(--red) !important; }
+.gemini-link {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--accent);
+  font-size: 11px;
+}
 
 /* Drum / Wheel Picker */
 .wheel-picker {
