@@ -183,6 +183,124 @@ window.GeroCommon = (function() {
     }
   }
 
+
+  function renderDrumPickerHTML(pickerId, minutes) {
+    const norm = ((minutes % 1440) + 1440) % 1440;
+    const h = Math.floor(norm / 60);
+    const m = norm % 60;
+    const hoursHtml = Array.from({ length: 24 }, (_, i) =>
+      `<div class="wheel-item ${i === h ? 'selected' : ''}" data-val="${i}">${String(i).padStart(2, "0")}</div>`
+    ).join("");
+    const minsHtml = Array.from({ length: 60 }, (_, i) =>
+      `<div class="wheel-item ${i === m ? 'selected' : ''}" data-val="${i}">${String(i).padStart(2, "0")}</div>`
+    ).join("");
+    return `<div class="wheel-picker" id="${pickerId}">
+      <div class="wheel-col" data-unit="h"><div class="wheel-pad"></div>${hoursHtml}<div class="wheel-pad"></div></div>
+      <span class="wheel-sep">:</span>
+      <div class="wheel-col" data-unit="m"><div class="wheel-pad"></div>${minsHtml}<div class="wheel-pad"></div></div>
+    </div>`;
+  }
+
+  function bindDrumPicker(pickerId, minutes, onChangeMinutes) {
+    const root = document.getElementById(pickerId);
+    if (!root) return;
+    const norm = ((minutes % 1440) + 1440) % 1440;
+    let curH = Math.floor(norm / 60);
+    let curM = norm % 60;
+    const itemH = 22;
+
+    const hCol = root.querySelector('.wheel-col[data-unit="h"]');
+    const mCol = root.querySelector('.wheel-col[data-unit="m"]');
+    if (hCol) hCol.scrollTop = curH * itemH;
+    if (mCol) mCol.scrollTop = curM * itemH;
+
+    function syncSelection(col, isHour) {
+      const idx = Math.max(0, Math.min(isHour ? 23 : 59, Math.round(col.scrollTop / itemH)));
+      col.querySelectorAll(".wheel-item").forEach((el, i) => {
+        el.classList.toggle("selected", i === idx);
+      });
+      if (isHour) curH = idx; else curM = idx;
+      onChangeMinutes(curH * 60 + curM);
+    }
+
+    let hTimer = null;
+    let mTimer = null;
+    if (hCol) {
+      hCol.addEventListener("scroll", () => {
+        clearTimeout(hTimer);
+        hTimer = setTimeout(() => syncSelection(hCol, true), 80);
+      });
+      hCol.querySelectorAll(".wheel-item").forEach((el, i) => {
+        el.addEventListener("click", () => {
+          hCol.scrollTo({ top: i * itemH, behavior: "smooth" });
+          curH = i;
+          onChangeMinutes(curH * 60 + curM);
+        });
+      });
+    }
+    if (mCol) {
+      mCol.addEventListener("scroll", () => {
+        clearTimeout(mTimer);
+        mTimer = setTimeout(() => syncSelection(mCol, false), 80);
+      });
+      mCol.querySelectorAll(".wheel-item").forEach((el, i) => {
+        el.addEventListener("click", () => {
+          mCol.scrollTo({ top: i * itemH, behavior: "smooth" });
+          curM = i;
+          onChangeMinutes(curH * 60 + curM);
+        });
+      });
+    }
+  }
+
+  let swRegistration = null;
+  async function initServiceWorker() {
+    if (!("serviceWorker" in navigator)) return null;
+    try {
+      swRegistration = await navigator.serviceWorker.register("./sw.js");
+      return swRegistration;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function requestNotificationPermission() {
+    if (!("Notification" in window)) return "unsupported";
+    if (Notification.permission === "granted") return "granted";
+    return await Notification.requestPermission();
+  }
+
+  async function fireLocalNotification(title, body, tag) {
+    try {
+      if ("vibrate" in navigator) navigator.vibrate([300, 150, 300]);
+    } catch (e) {}
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    try {
+      const reg = swRegistration || (await navigator.serviceWorker?.ready);
+      if (reg && reg.showNotification) {
+        await reg.showNotification(title, {
+          body,
+          vibrate: [300, 150, 300],
+          tag: tag || "gerokitchen-timer",
+          renotify: true
+        });
+        return;
+      }
+    } catch (e) {}
+    try {
+      new Notification(title, { body });
+    } catch (e) {}
+  }
+
+  function formatDurationSec(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const rem = s % 60;
+    if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+    return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+  }
+
   return {
     formatMinutes,
     parseTimeToMinutes,
@@ -196,6 +314,12 @@ window.GeroCommon = (function() {
     parseStepLines,
     fetchGitHubJson,
     pushGitHubJson,
+    renderDrumPickerHTML,
+    bindDrumPicker,
+    initServiceWorker,
+    requestNotificationPermission,
+    fireLocalNotification,
+    formatDurationSec,
     toggleWakeLock
   };
 })();
