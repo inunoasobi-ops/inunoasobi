@@ -183,8 +183,11 @@ window.GeroCommon = (function() {
     }
   }
 
-
   function renderDrumPickerHTML(pickerId, minutes) {
+    return `<button type="button" class="time-in time-picker-trigger" id="${pickerId}" aria-label="時間を選択">${formatMinutes(minutes)}</button>`;
+  }
+
+  function renderWheelPickerHTML(pickerId, minutes) {
     const norm = ((minutes % 1440) + 1440) % 1440;
     const h = Math.floor(norm / 60);
     const m = norm % 60;
@@ -194,7 +197,7 @@ window.GeroCommon = (function() {
     const minsHtml = Array.from({ length: 60 }, (_, i) =>
       `<div class="wheel-item ${i === m ? 'selected' : ''}" data-val="${i}">${String(i).padStart(2, "0")}</div>`
     ).join("");
-    return `<div class="wheel-picker" id="${pickerId}">
+    return `<div class="wheel-picker large" id="${pickerId}">
       <div class="wheel-col" data-unit="h"><div class="wheel-pad"></div>${hoursHtml}<div class="wheel-pad"></div></div>
       <span class="wheel-sep">:</span>
       <div class="wheel-col" data-unit="m"><div class="wheel-pad"></div>${minsHtml}<div class="wheel-pad"></div></div>
@@ -202,15 +205,53 @@ window.GeroCommon = (function() {
   }
 
   function bindDrumPicker(pickerId, minutes, onChangeMinutes) {
-    const root = document.getElementById(pickerId);
+    const trigger = document.getElementById(pickerId);
+    if (!trigger) return;
+
+    trigger.addEventListener("click", () => {
+      if (document.querySelector(".time-picker-overlay")) return;
+      let currentMinutes = minutes;
+      const overlay = document.createElement("div");
+      overlay.className = "time-picker-overlay";
+      overlay.innerHTML = `<section class="time-picker-dialog" role="dialog" aria-modal="true" aria-label="時間を選択">
+        <div class="time-picker-heading"><span>時間を選択</span><button type="button" class="time-picker-close" aria-label="閉じる">✕</button></div>
+        <div class="time-picker-value">${formatMinutes(currentMinutes)}</div>
+        ${renderWheelPickerHTML(`${pickerId}Wheel`, currentMinutes)}
+        <button type="button" class="time-picker-done">完了</button>
+      </section>`;
+      document.body.appendChild(overlay);
+
+      const close = () => {
+        overlay.remove();
+        document.removeEventListener("keydown", onKeyDown);
+      };
+      const onKeyDown = event => {
+        if (event.key === "Escape") close();
+      };
+      overlay.addEventListener("click", event => {
+        if (event.target === overlay) close();
+      });
+      overlay.querySelector(".time-picker-close").addEventListener("click", close);
+      overlay.querySelector(".time-picker-done").addEventListener("click", close);
+      document.addEventListener("keydown", onKeyDown);
+
+      bindWheelPicker(overlay.querySelector(`#${pickerId}Wheel`), currentMinutes, value => {
+        currentMinutes = value;
+        overlay.querySelector(".time-picker-value").textContent = formatMinutes(value);
+        if (document.getElementById(pickerId)) document.getElementById(pickerId).textContent = formatMinutes(value);
+        onChangeMinutes(value);
+      });
+    });
+  }
+
+  function bindWheelPicker(root, minutes, onChangeMinutes) {
     if (!root) return;
     const norm = ((minutes % 1440) + 1440) % 1440;
     let curH = Math.floor(norm / 60);
     let curM = norm % 60;
-    const itemH = 22;
-
     const hCol = root.querySelector('.wheel-col[data-unit="h"]');
     const mCol = root.querySelector('.wheel-col[data-unit="m"]');
+    const itemH = parseFloat(getComputedStyle(root.querySelector(".wheel-item")).height) || 50;
     if (hCol) hCol.scrollTop = curH * itemH;
     if (mCol) mCol.scrollTop = curM * itemH;
 
@@ -252,6 +293,26 @@ window.GeroCommon = (function() {
       });
     }
   }
+
+  /* Modal styles are injected here so both pages share the same picker UI. */
+  const pickerStyle = document.createElement("style");
+  pickerStyle.textContent = `
+    .time-picker-trigger { min-width: 82px; text-align: center; cursor: pointer; }
+    .time-picker-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(0,0,0,.78); }
+    .time-picker-dialog { width: min(100%, 360px); padding: 20px 18px 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 16px 50px rgba(0,0,0,.5); text-align: center; }
+    .time-picker-heading { display: flex; align-items: center; justify-content: space-between; color: var(--text-muted); font-size: 14px; font-weight: 700; }
+    .time-picker-close { width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 17px; }
+    .time-picker-value { margin: 14px 0 10px; color: var(--accent); font-size: 38px; line-height: 1.2; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .wheel-picker.large { display: flex; width: 100%; justify-content: center; gap: 12px; padding: 12px; border-radius: 12px; position: relative; }
+    .wheel-picker.large::after { content: ''; position: absolute; left: 12px; right: 12px; top: 50%; height: 50px; transform: translateY(-50%); border-top: 1px solid var(--accent); border-bottom: 1px solid var(--accent); background: var(--accent-dim); pointer-events: none; }
+    .wheel-picker.large .wheel-col { width: 84px; height: 150px; z-index: 1; }
+    .wheel-picker.large .wheel-pad { height: 50px; }
+    .wheel-picker.large .wheel-item { height: 50px; line-height: 50px; font-size: 25px; }
+    .wheel-picker.large .wheel-item.selected { font-size: 30px; }
+    .wheel-picker.large .wheel-sep { z-index: 1; font-size: 26px; }
+    .time-picker-done { width: 100%; margin-top: 14px; padding: 11px; border: 0; border-radius: 8px; background: var(--accent); color: #000; font-size: 14px; font-weight: 800; }
+  `;
+  document.head.appendChild(pickerStyle);
 
   let swRegistration = null;
   async function initServiceWorker() {
