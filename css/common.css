@@ -198,15 +198,51 @@ select.main-select {
   gap: 5px;
 }
 
-input[type="time"].time-in {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  color: var(--text);
+.time-in,
+.temp-picker-trigger {
+  background: #000;
+  border: 1px solid #444;
+  color: #fff;
   border-radius: 5px;
-  padding: 3px 6px;
-  font-size: 12px;
+  font-family: inherit;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.time-in {
+  min-width: 82px;
+  padding: 3px 6px;
+  font-size: 12px;
+  text-align: center;
+}
+.temp-picker-trigger {
+  width: 100%;
+  margin-top: 3px;
+  padding: 6px 8px;
+  font-size: 12px;
+  text-align: left;
+}
+.time-in:focus-visible,
+.temp-picker-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.calc-temp-sync-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 3px;
+  font-size: 10px;
+}
+.calc-temp-sync-btn {
+  padding: 2px 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--accent);
+  font-size: 10px;
+  cursor: pointer;
 }
 
 .now-btn {
@@ -537,7 +573,7 @@ textarea { min-height: 105px; font-family: inherit; line-height: 1.45; }
   line-height: 1.6;
 }
 
-/* Drum / Wheel Picker (時・分 回転選択) */
+/* Drum / Wheel Picker */
 .wheel-picker {
   display: inline-flex;
   align-items: center;
