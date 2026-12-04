@@ -34,16 +34,12 @@ window.GeroCommon = (function() {
 
   function getBaseStartMinutes(item, state) {
     const spec = (typeof state.specMinutes === "number") ? state.specMinutes : 1020;
-    if (state.timeSpecMode === "end") {
-      return spec - getMaxOffset(item);
-    }
+    if (state.timeSpecMode === "end") return spec - getMaxOffset(item);
     return spec;
   }
 
   function getStepAbsTime(item, st, idx, state) {
-    const base = getBaseStartMinutes(item, state);
-    const off = getStepOffset(st, idx);
-    return formatMinutes(base + off);
+    return formatMinutes(getBaseStartMinutes(item, state) + getStepOffset(st, idx));
   }
 
   function getGroupHeaderLabel(item, grp, state) {
@@ -115,44 +111,31 @@ window.GeroCommon = (function() {
 
   async function pushGitHubJson(gh, updatedList, commitMsg) {
     const { owner, repo, branch, path, token } = gh;
-    if (!token) {
-      throw new Error("GitHub Tokenが未設定です。「⚙ DB設定」タブでTokenを登録してください。");
-    }
+    if (!token) throw new Error("GitHub Tokenが未設定です。「⚙ DB設定」タブでTokenを登録してください。");
     const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
     const headers = {
       "Authorization": `Bearer ${token}`,
       "Accept": "application/vnd.github+json",
       "Content-Type": "application/json"
     };
-
-    let sha = undefined;
+    let sha;
     const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`, { headers, cache: "no-store" });
     if (getRes.ok) {
-      const info = await getRes.json();
-      sha = info.sha;
+      sha = (await getRes.json()).sha;
     } else if (getRes.status !== 404) {
       const errObj = await getRes.json().catch(() => ({}));
       throw new Error(`取得エラー(${getRes.status}): ${errObj.message || "権限確認"}`);
     }
-
-    const jsonText = JSON.stringify(updatedList, null, 2);
-    const bytes = new TextEncoder().encode(jsonText);
+    const bytes = new TextEncoder().encode(JSON.stringify(updatedList, null, 2));
     let bin = "";
     for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    const b64 = btoa(bin);
-
     const putBody = {
       message: commitMsg || "Update JSON via GeroKitchen",
-      content: b64,
-      branch: branch
+      content: btoa(bin),
+      branch
     };
     if (sha) putBody.sha = sha;
-
-    const putRes = await fetch(apiUrl, {
-      method: "PUT",
-      headers,
-      body: JSON.stringify(putBody)
-    });
+    const putRes = await fetch(apiUrl, { method: "PUT", headers, body: JSON.stringify(putBody) });
     if (!putRes.ok) {
       const errObj = await putRes.json().catch(() => ({}));
       throw new Error(`保存エラー(${putRes.status}): ${errObj.message || "Token権限確認"}`);
@@ -160,7 +143,6 @@ window.GeroCommon = (function() {
     return true;
   }
 
-  /* Shared WakeLock */
   let wakeLock = null;
   async function toggleWakeLock(btnId) {
     const btn = document.getElementById(btnId || "wakeBtn");
@@ -207,7 +189,6 @@ window.GeroCommon = (function() {
   function bindDrumPicker(pickerId, minutes, onChangeMinutes) {
     const trigger = document.getElementById(pickerId);
     if (!trigger) return;
-
     trigger.addEventListener("click", () => {
       if (document.querySelector(".time-picker-overlay")) return;
       let currentMinutes = minutes;
@@ -220,25 +201,20 @@ window.GeroCommon = (function() {
         <button type="button" class="time-picker-done">完了</button>
       </section>`;
       document.body.appendChild(overlay);
-
       const close = () => {
         overlay.remove();
         document.removeEventListener("keydown", onKeyDown);
       };
-      const onKeyDown = event => {
-        if (event.key === "Escape") close();
-      };
-      overlay.addEventListener("click", event => {
-        if (event.target === overlay) close();
-      });
+      const onKeyDown = event => { if (event.key === "Escape") close(); };
+      overlay.addEventListener("click", event => { if (event.target === overlay) close(); });
       overlay.querySelector(".time-picker-close").addEventListener("click", close);
       overlay.querySelector(".time-picker-done").addEventListener("click", close);
       document.addEventListener("keydown", onKeyDown);
-
       bindWheelPicker(overlay.querySelector(`#${pickerId}Wheel`), currentMinutes, value => {
         currentMinutes = value;
         overlay.querySelector(".time-picker-value").textContent = formatMinutes(value);
-        if (document.getElementById(pickerId)) document.getElementById(pickerId).textContent = formatMinutes(value);
+        const button = document.getElementById(pickerId);
+        if (button) button.textContent = formatMinutes(value);
         onChangeMinutes(value);
       });
     });
@@ -254,16 +230,12 @@ window.GeroCommon = (function() {
     const itemH = parseFloat(getComputedStyle(root.querySelector(".wheel-item")).height) || 50;
     if (hCol) hCol.scrollTop = curH * itemH;
     if (mCol) mCol.scrollTop = curM * itemH;
-
     function syncSelection(col, isHour) {
       const idx = Math.max(0, Math.min(isHour ? 23 : 59, Math.round(col.scrollTop / itemH)));
-      col.querySelectorAll(".wheel-item").forEach((el, i) => {
-        el.classList.toggle("selected", i === idx);
-      });
+      col.querySelectorAll(".wheel-item").forEach((el, i) => el.classList.toggle("selected", i === idx));
       if (isHour) curH = idx; else curM = idx;
       onChangeMinutes(curH * 60 + curM);
     }
-
     let hTimer = null;
     let mTimer = null;
     if (hCol) {
@@ -271,30 +243,25 @@ window.GeroCommon = (function() {
         clearTimeout(hTimer);
         hTimer = setTimeout(() => syncSelection(hCol, true), 80);
       });
-      hCol.querySelectorAll(".wheel-item").forEach((el, i) => {
-        el.addEventListener("click", () => {
-          hCol.scrollTo({ top: i * itemH, behavior: "smooth" });
-          curH = i;
-          onChangeMinutes(curH * 60 + curM);
-        });
-      });
+      hCol.querySelectorAll(".wheel-item").forEach((el, i) => el.addEventListener("click", () => {
+        hCol.scrollTo({ top: i * itemH, behavior: "smooth" });
+        curH = i;
+        onChangeMinutes(curH * 60 + curM);
+      }));
     }
     if (mCol) {
       mCol.addEventListener("scroll", () => {
         clearTimeout(mTimer);
         mTimer = setTimeout(() => syncSelection(mCol, false), 80);
       });
-      mCol.querySelectorAll(".wheel-item").forEach((el, i) => {
-        el.addEventListener("click", () => {
-          mCol.scrollTo({ top: i * itemH, behavior: "smooth" });
-          curM = i;
-          onChangeMinutes(curH * 60 + curM);
-        });
-      });
+      mCol.querySelectorAll(".wheel-item").forEach((el, i) => el.addEventListener("click", () => {
+        mCol.scrollTo({ top: i * itemH, behavior: "smooth" });
+        curM = i;
+        onChangeMinutes(curH * 60 + curM);
+      }));
     }
   }
 
-  /* Modal styles are injected here so both pages share the same picker UI. */
   const pickerStyle = document.createElement("style");
   pickerStyle.textContent = `
     .time-picker-trigger { min-width: 82px; text-align: center; cursor: pointer; }
@@ -311,6 +278,13 @@ window.GeroCommon = (function() {
     .wheel-picker.large .wheel-item.selected { font-size: 30px; }
     .wheel-picker.large .wheel-sep { z-index: 1; font-size: 26px; }
     .time-picker-done { width: 100%; margin-top: 14px; padding: 11px; border: 0; border-radius: 8px; background: var(--accent); color: #000; font-size: 14px; font-weight: 800; }
+    .timer-finish-overlay { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.88); }
+    .timer-finish-card { width: min(100%, 440px); padding: 28px 22px 24px; border: 2px solid var(--red); border-radius: 18px; background: var(--surface); box-shadow: 0 0 40px rgba(248,113,113,.24); text-align: center; }
+    .timer-finish-title { margin: 0 0 10px; color: var(--red); font-size: 22px; font-weight: 900; }
+    .timer-finish-label { margin: 0 0 24px; color: var(--text); font-size: 17px; line-height: 1.5; overflow-wrap: anywhere; }
+    .timer-finish-stop { width: 100%; min-height: 88px; border: 0; border-radius: 12px; background: var(--red); color: #160606; font-size: 28px; font-weight: 900; cursor: pointer; box-shadow: 0 5px 0 rgba(150,25,25,.75); }
+    .timer-finish-stop:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(150,25,25,.75); }
+    .push-status-btn { display: none !important; }
   `;
   document.head.appendChild(pickerStyle);
 
@@ -320,37 +294,41 @@ window.GeroCommon = (function() {
     try {
       swRegistration = await navigator.serviceWorker.register("./sw.js");
       return swRegistration;
-    } catch (e) {
-      return null;
-    }
+    } catch (e) { return null; }
   }
 
+  // Timer completion is handled in-page; do not request or show browser notifications.
   async function requestNotificationPermission() {
-    if (!("Notification" in window)) return "unsupported";
-    if (Notification.permission === "granted") return "granted";
-    return await Notification.requestPermission();
+    return ("Notification" in window) ? Notification.permission : "unsupported";
   }
 
-  async function fireLocalNotification(title, body, tag) {
-    try {
-      if ("vibrate" in navigator) navigator.vibrate([300, 150, 300]);
-    } catch (e) {}
-    if (!("Notification" in window) || Notification.permission !== "granted") return;
-    try {
-      const reg = swRegistration || (await navigator.serviceWorker?.ready);
-      if (reg && reg.showNotification) {
-        await reg.showNotification(title, {
-          body,
-          vibrate: [300, 150, 300],
-          tag: tag || "gerokitchen-timer",
-          renotify: true
-        });
-        return;
-      }
-    } catch (e) {}
-    try {
-      new Notification(title, { body });
-    } catch (e) {}
+  function fireLocalNotification(title, body) {
+    let overlay = document.querySelector(".timer-finish-overlay");
+    if (overlay) return;
+    overlay = document.createElement("div");
+    overlay.className = "timer-finish-overlay";
+    const card = document.createElement("section");
+    card.className = "timer-finish-card";
+    card.setAttribute("role", "alertdialog");
+    card.setAttribute("aria-modal", "true");
+    const heading = document.createElement("h2");
+    heading.className = "timer-finish-title";
+    heading.textContent = "⏰ タイマー終了";
+    const label = document.createElement("p");
+    label.className = "timer-finish-label";
+    label.textContent = body || title || "タイマーが終了しました";
+    const stop = document.createElement("button");
+    stop.type = "button";
+    stop.className = "timer-finish-stop";
+    stop.textContent = "解除";
+    stop.addEventListener("click", () => {
+      overlay.remove();
+      if (typeof window.stopLiveStepTimer === "function") window.stopLiveStepTimer();
+    });
+    card.append(heading, label, stop);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+    stop.focus();
   }
 
   function formatDurationSec(sec) {
