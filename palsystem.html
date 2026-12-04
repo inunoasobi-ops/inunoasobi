@@ -352,6 +352,7 @@ function renderView() {
   document.getElementById("modeStartBtn").classList.toggle("active", !isEnd);
   document.getElementById("modeEndBtn").classList.toggle("active", isEnd);
 
+  const specMin = (typeof state.specMinutes === "number") ? state.specMinutes : 1020;
   const baseStart = GeroCommon.getBaseStartMinutes(day, state);
   const estEnd = baseStart + GeroCommon.getMaxOffset(day);
   document.getElementById("scheduleSummary").textContent = isEnd
@@ -359,7 +360,6 @@ function renderView() {
     : `開始指定 ${GeroCommon.formatMinutes(baseStart)} → 完了目安 ${GeroCommon.formatMinutes(estEnd)}`;
   document.getElementById("timeHint").textContent = day.dayLabel || "";
 
-  const specMin = (typeof state.specMinutes === "number") ? state.specMinutes : 1020;
   document.getElementById("palDrumMount").innerHTML = GeroCommon.renderDrumPickerHTML("palDrum", specMin);
   GeroCommon.bindDrumPicker("palDrum", specMin, mins => {
     state.specMinutes = mins;
