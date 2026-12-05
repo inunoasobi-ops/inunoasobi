@@ -196,13 +196,17 @@
 const STORE_KEY = "gerokitchen_db_v3";
 const TOKEN_STORE_KEY = "gerokitchen_github_token_v1";
 const LIVE_TIMER_STORAGE_KEY = "gerokitchen_live_timer_v1";
+const COUPE_TOTAL_FLOUR_G = 250;
+const COUPE_BASE_HYDRATION_PERCENT = 70;
+const COUPE_COCOA_POWDER_G = 15;
+const COUPE_COCOA_HYDRATION_PERCENT = 75;
 let state = {
   recipeId: "hard_coupe",
   stepChecks: {},
   ingredientChecks: {},
   timeSpecMode: "start",
   specMinutes: 1020,
-  coupe: { wholeWheat: true, rye: false, multiCereal: false, walnutCranberry: false },
+  coupe: { wholeWheat: false, rye: false, multiCereal: false, cocoa: false, walnutCranberry: false },
   pizzaBalls: 4,
   cachedRecipes: null,
   gh: {
@@ -218,9 +222,22 @@ try {
   const saved = JSON.parse(localStorage.getItem(STORE_KEY));
   if (saved) {
     state = Object.assign(state, saved);
+    state.coupe = Object.assign({
+      wholeWheat: false,
+      rye: false,
+      multiCereal: false,
+      cocoa: false,
+      walnutCranberry: false
+    }, state.coupe);
     if (saved.gh) state.gh = Object.assign(state.gh, saved.gh);
   }
 } catch (e) {}
+
+if (state.coupe.cocoa) {
+  state.coupe.wholeWheat = false;
+  state.coupe.rye = false;
+  state.coupe.multiCereal = false;
+}
 
 try {
   let token = localStorage.getItem(TOKEN_STORE_KEY);
@@ -348,18 +365,24 @@ function getComputedSections(rec) {
     const ww = c.wholeWheat ? 40 : 0;
     const rye = c.rye ? 30 : 0;
     const mc = c.multiCereal ? 15 : 0;
-    const semiStrong = 250 - ww - rye - mc;
+    const cocoa = c.cocoa ? COUPE_COCOA_POWDER_G : 0;
+    const semiStrong = COUPE_TOTAL_FLOUR_G - ww - rye - mc - cocoa;
     const extraWater = Math.round(ww * 0.10 + rye * 0.14 + mc * 0.25);
-    const water = 175 + extraWater;
-    const hydPct = ((water / 250) * 100).toFixed(1);
+    const baseWater = COUPE_TOTAL_FLOUR_G * COUPE_BASE_HYDRATION_PERCENT / 100;
+    const water = c.cocoa
+      ? Math.round(COUPE_TOTAL_FLOUR_G * COUPE_COCOA_HYDRATION_PERCENT * 10 / 100) / 10
+      : baseWater + extraWater;
+    const waterLabel = Number.isInteger(water) ? `${water}g` : `${water.toFixed(1)}g`;
+    const hydPct = ((water / COUPE_TOTAL_FLOUR_G) * 100).toFixed(1);
     const items = [
-      { o: 1, n: `水（加水率 ${hydPct}%）`, a: `${water}g` },
+      { o: 1, n: `水（加水率 ${hydPct}%）`, a: waterLabel },
       { o: 2, n: "準強力粉", a: `${semiStrong}g` }
     ];
     let ord = 3;
     if (ww > 0) items.push({ o: ord++, n: "全粒粉", a: `${ww}g` });
     if (rye > 0) items.push({ o: ord++, n: "ライ麦粉", a: `${rye}g` });
     if (mc > 0) items.push({ o: ord++, n: "富沢商店 マルチシリアル", a: `${mc}g` });
+    if (cocoa > 0) items.push({ o: ord++, n: "ココアパウダー", a: `${cocoa}g` });
     items.push({ o: ord++, n: "塩", a: "4.5g" });
     items.push({ o: ord++, n: "モルトパウダー", a: "0.5g" });
     items.push({ o: ord++, n: "ドライイースト", a: "1g" });
@@ -367,7 +390,7 @@ function getComputedSections(rec) {
       items.push({ o: ord++, n: "クルミ（ロースト刻み）", a: "30g" });
       items.push({ o: ord++, n: "ドライクランベリー", a: "45g" });
     }
-    return [{ title: `材料（総粉量 250g / 加水 ${hydPct}%&middot;投入順）`, items }];
+    return [{ title: `材料（総粉量 ${COUPE_TOTAL_FLOUR_G}g / 加水 ${hydPct}%&middot;投入順）`, items }];
   }
   if (rec.isPizzaCustom && !rec.sectionsOverride) {
     const n = state.pizzaBalls;
@@ -403,6 +426,15 @@ function getComputedSections(rec) {
   return rec.sections || [];
 }
 
+function getComputedStepText(rec, step, groupIdx, stepIdx) {
+  if (!rec.isCoupeCustom || rec.sectionsOverride || groupIdx !== 0 || stepIdx !== 0) return step.text;
+  const items = getComputedSections(rec)[0].items;
+  const flourNames = ["準強力粉", "全粒粉", "ライ麦粉", "富沢商店 マルチシリアル", "ココアパウダー"];
+  const flours = items.filter(item => flourNames.includes(item.n));
+  const water = items.find(item => item.n.startsWith("水（"));
+  return `${flours.map(item => `${item.n} ${item.a}`).join("・")}（総粉量 ${COUPE_TOTAL_FLOUR_G}g）、水 ${water.a}、塩4.5g、モルトパウダー0.5gをすべて混ぜ合わせる。`;
+}
+
 function setGeminiQuestionStatus(message, isError) {
   const status = document.getElementById("geminiQuestionStatus");
   status.textContent = message;
@@ -425,10 +457,10 @@ function askGeminiAboutCurrentRecipe() {
   const ingredients = getComputedSections(recipe).map(section =>
     `${section.title}\n${(section.items || []).map(item => `- ${item.n}: ${item.a}`).join("\n")}`
   ).join("\n\n");
-  const steps = (recipe.groups || []).map(group =>
-    `${group.title}\n${(group.steps || []).map(step => {
+  const steps = (recipe.groups || []).map((group, groupIdx) =>
+    `${group.title}\n${(group.steps || []).map((step, stepIdx) => {
       const timers = (step.timers || []).map(timer => timer.label).join("、");
-      return `- ${step.text}${timers ? `（タイマー: ${timers}）` : ""}`;
+      return `- ${getComputedStepText(recipe, step, groupIdx, stepIdx)}${timers ? `（タイマー: ${timers}）` : ""}`;
     }).join("\n")}`
   ).join("\n\n");
   const prompt = [
@@ -475,7 +507,17 @@ function toggleIngredientCheck(key) {
 }
 
 function toggleCoupeOpt(k) {
+  if (k !== "walnutCranberry") state.coupe.cocoa = false;
   state.coupe[k] = !state.coupe[k];
+  saveState();
+  renderAll();
+}
+
+function selectCoupeBase(mode) {
+  state.coupe.wholeWheat = false;
+  state.coupe.rye = false;
+  state.coupe.multiCereal = false;
+  state.coupe.cocoa = mode === "cocoa";
   saveState();
   renderAll();
 }
@@ -516,12 +558,13 @@ function renderAll() {
       const isRun = activeStepTimer && activeStepTimer.key === key && (activeStepTimer.endAtMs > Date.now());
       const isRing = activeStepTimer && activeStepTimer.key === key && (activeStepTimer.endAtMs <= Date.now());
       const tmrBlock = buildStepTimerBlockHTML(key, st);
+      const stepText = getComputedStepText(rec, st, gIdx, stIdx);
       const absStr = GeroCommon.getStepAbsTime(rec, st, stIdx, state);
       stepsHtml += `<div id="stepCard_${key}" class="step-card ${done ? 'done' : ''} ${isRun ? 'is-running' : ''} ${isRing ? 'is-ringing' : ''}">
         <input type="checkbox" class="step-chk" ${done ? 'checked' : ''} onchange="toggleStepCheck('${key}')">
         <div class="step-body">
           <div class="step-meta-row"><span class="abs-time">${absStr}</span></div>
-          <div class="step-text">${st.text}</div>
+          <div class="step-text">${stepText}</div>
           ${tmrBlock}
         </div>
       </div>`;
@@ -537,9 +580,15 @@ function renderAll() {
     ingHtml += `<div class="control-box">
       <div class="control-row"><strong>配合オプション（総粉量 250g固定）</strong></div>
       <div class="chip-group">
-        <button class="chip ${c.wholeWheat ? 'on' : ''}" onclick="toggleCoupeOpt('wholeWheat')">全粒粉 (40g)</button>
-        <button class="chip ${c.rye ? 'on' : ''}" onclick="toggleCoupeOpt('rye')">ライ麦粉 (30g)</button>
-        <button class="chip ${c.multiCereal ? 'on' : ''}" onclick="toggleCoupeOpt('multiCereal')">マルチシリアル (15g)</button>
+        <button class="chip ${!c.cocoa && !c.wholeWheat && !c.rye && !c.multiCereal ? 'on' : ''}" onclick="selectCoupeBase('standard')">標準（70%）</button>
+        <button class="chip ${c.cocoa ? 'on' : ''}" onclick="selectCoupeBase('cocoa')">ココア（チョコクッペ 15g）</button>
+      </div>
+      <div class="chip-group">
+        <button class="chip ${c.wholeWheat ? 'on' : ''}" onclick="toggleCoupeOpt('wholeWheat')" ${c.cocoa ? "disabled" : ""}>全粒粉 (40g)</button>
+        <button class="chip ${c.rye ? 'on' : ''}" onclick="toggleCoupeOpt('rye')" ${c.cocoa ? "disabled" : ""}>ライ麦粉 (30g)</button>
+        <button class="chip ${c.multiCereal ? 'on' : ''}" onclick="toggleCoupeOpt('multiCereal')" ${c.cocoa ? "disabled" : ""}>マルチシリアル (15g)</button>
+      </div>
+      <div class="chip-group">
         <button class="chip ${c.walnutCranberry ? 'on' : ''}" onclick="toggleCoupeOpt('walnutCranberry')">クルミ＆クランベリー</button>
       </div>
     </div>`;
