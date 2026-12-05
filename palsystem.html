@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>GeroKitchen Pal</title>
-<link rel="stylesheet" href="./css/common.css?v=20261205.1">
+<link rel="stylesheet" href="./css/common.css?v=20261205.4">
 </head>
 <body class="theme-pal">
 <div id="app">
@@ -53,13 +53,18 @@
     <div id="tab-ing" class="panel"></div>
     <section class="gemini-question-area" id="geminiQuestionArea" hidden>
       <h2>この献立についてGeminiに質問</h2>
-      <p>質問と表示中の献立情報をコピーします。Gemini側で貼り付けて送信してください。</p>
+      <p>質問と表示中の献立情報をコピーします。コピー後に「Geminiを開く」をタップし、貼り付けて送信してください。</p>
       <label class="fld" for="geminiQuestion">質問
         <textarea id="geminiQuestion" placeholder="例：この献立を同時進行で作るコツは？"></textarea>
       </label>
-      <button type="button" class="full-btn" onclick="askGeminiAboutCurrentDay()">質問をコピーしてGeminiを開く</button>
+      <div class="gemini-question-actions">
+        <button type="button" class="full-btn" onclick="askGeminiAboutCurrentDay()">質問文をコピー</button>
+        <a class="gemini-link" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">
+          <svg class="gemini-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c1.2 6.1 3.2 9.1 10.5 10.5-7.3 1.4-9.3 4.4-10.5 10.5C10.8 16.4 8.8 13.4 1.5 12 8.8 10.6 10.8 7.6 12 1.5Z"/></svg>
+          <span>Geminiを開く</span>
+        </a>
+      </div>
       <p class="gemini-question-status" id="geminiQuestionStatus" role="status" aria-live="polite"></p>
-      <a class="gemini-link" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Geminiを開く</a>
     </section>
   </main>
 
@@ -120,7 +125,7 @@
 
       <div id="dbArea" style="display:none;">
         <div style="font-size:11px;color:var(--text-muted);line-height:1.45;margin-bottom:8px;">
-          GitHub上の <code>json/palsystem_recipes.json</code> をDBとして使用します。閲覧のみならToken不要。削除や取込結果を全端末へ反映するにはTokenを入力してください。
+          Tokenはこのブラウザーの専用保存領域に保存され、HTML更新では消えません。別の端末・ブラウザーとは共有されません。GitHub Tokenには対象リポジトリのContents読み書き権限が必要です。
         </div>
         <div class="grid-2">
           <label class="fld">GitHubユーザー名
@@ -138,8 +143,8 @@
             <input type="text" id="ghPath" value="json/palsystem_recipes.json">
           </label>
         </div>
-        <label class="fld">Personal Access Token (この端末のみ保存)
-          <input type="password" id="ghToken" placeholder="github_pat_...">
+        <label class="fld">GitHub Personal Access Token（このブラウザーに保存）
+          <input type="password" id="ghToken" placeholder="github_pat_..." autocomplete="off">
         </label>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
           <button class="full-btn sub-btn" onclick="reloadFromGitHub()">最新DBを再読込</button>
@@ -152,10 +157,11 @@
   </div>
 </div>
 
-<script src="./js/common.js?v=20261205.2"></script>
+<script src="./js/common.js?v=20261205.5"></script>
 <script>
 
 const STORE_KEY = "gerokitchen_pal_v3";
+const TOKEN_STORE_KEY = "gerokitchen_github_token_v1";
 let state = {
   selectedView: "__LIST__",
   activeTab: "steps",
@@ -180,6 +186,28 @@ try {
   }
 } catch (e) {}
 
+try {
+  let token = localStorage.getItem(TOKEN_STORE_KEY);
+  if (token === null) {
+    token = localStorage.getItem("gerokitchen_db_token_v1");
+    if (token === null) token = localStorage.getItem("gerokitchen_pal_token_v1");
+    if (token === null && state.gh.token) token = state.gh.token;
+    if (token !== null) localStorage.setItem(TOKEN_STORE_KEY, token);
+  }
+  state.gh.token = token || "";
+  delete state.gh.apiUrl;
+  localStorage.removeItem("gerokitchen_db_token_v1");
+  localStorage.removeItem("gerokitchen_pal_token_v1");
+  if (Object.prototype.hasOwnProperty.call(state.gh, "token")) {
+    const savedState = Object.assign({}, state, { gh: Object.assign({}, state.gh) });
+    delete savedState.gh.token;
+    localStorage.setItem(STORE_KEY, JSON.stringify(savedState));
+  }
+} catch (e) {
+  console.error("GitHub Tokenの専用保存領域を読み書きできませんでした。", e);
+}
+
+if (state.gh.path === "palsystem_recipes.json") state.gh.path = "json/palsystem_recipes.json";
 if (location.hostname.endsWith(".github.io")) {
   const hostOwner = location.hostname.split(".")[0];
   const pathParts = location.pathname.split("/").filter(Boolean);
@@ -187,12 +215,14 @@ if (location.hostname.endsWith(".github.io")) {
   if (pathParts.length > 0) state.gh.repo = pathParts[0];
 }
 
-if (state.gh.path === "palsystem_recipes.json") state.gh.path = "json/palsystem_recipes.json";
-
 let dayList = Array.isArray(state.cachedDays) ? state.cachedDays : [];
 
 function saveState() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+  try {
+    const savedState = Object.assign({}, state, { gh: Object.assign({}, state.gh) });
+    delete savedState.gh.token;
+    localStorage.setItem(STORE_KEY, JSON.stringify(savedState));
+  } catch (e) {}
 }
 
 function setSyncBadge(text, cls) {
@@ -464,13 +494,8 @@ function askGeminiAboutCurrentDay() {
   ].join("\n\n");
 
   setGeminiQuestionStatus("質問文をコピーしています...", false);
-  GeroCommon.copyPromptAndOpenGemini(prompt).then(opened => {
-    setGeminiQuestionStatus(
-      opened
-        ? "質問文をコピーしました。Gemini側で貼り付けて送信してください。"
-        : "質問文をコピーしました。下の「Geminiを開く」から開いて貼り付けてください。",
-      false
-    );
+  GeroCommon.copyPrompt(prompt).then(() => {
+    setGeminiQuestionStatus("質問文をコピーしました。「Geminiを開く」をタップし、貼り付けて送信してください。", false);
   }).catch(error => {
     setGeminiQuestionStatus(error.message, true);
   });
@@ -599,8 +624,15 @@ function saveDbConfig() {
   state.gh.branch = document.getElementById("ghBranch").value.trim() || "main";
   state.gh.path = document.getElementById("ghPath").value.trim() || "json/palsystem_recipes.json";
   state.gh.token = document.getElementById("ghToken").value.trim();
+  try {
+    if (state.gh.token) localStorage.setItem(TOKEN_STORE_KEY, state.gh.token);
+    else localStorage.removeItem(TOKEN_STORE_KEY);
+  } catch (e) {
+    showStatus("GitHub Tokenをこのブラウザーに保存できませんでした: " + e.message, true);
+    return;
+  }
   saveState();
-  showStatus("GitHub DB設定を保存しました。", false);
+  showStatus("GitHub DB設定とTokenをこのブラウザーに保存しました。", false);
 }
 
 function handleFileSelect(ev) {

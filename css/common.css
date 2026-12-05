@@ -598,13 +598,39 @@ textarea { min-height: 105px; font-family: inherit; line-height: 1.45; }
   color: var(--green) !important;
 }
 .gemini-question-status.error { color: var(--red) !important; }
-.gemini-link {
-  display: inline-block;
-  margin-top: 4px;
-  color: var(--accent);
-  font-size: 11px;
+.gemini-question-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
-
+.gemini-question-actions .full-btn,
+.gemini-link {
+  display: flex;
+  min-width: 0;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.gemini-link {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  text-decoration: none;
+}
+.gemini-icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  fill: #8ab4f8;
+}
 /* Drum / Wheel Picker */
 .wheel-picker {
   display: inline-flex;

@@ -133,13 +133,11 @@ window.GeroCommon = (function() {
     return data;
   }
 
-  async function copyPromptAndOpenGemini(prompt) {
+  async function copyPrompt(prompt) {
     if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
       throw new Error("このブラウザーではコピーできません。HTTPS接続で開いてください。");
     }
 
-    const geminiWindow = window.open("https://gemini.google.com/app", "_blank");
-    if (geminiWindow) geminiWindow.opener = null;
     let timeoutId;
     try {
       await Promise.race([
@@ -149,18 +147,16 @@ window.GeroCommon = (function() {
         })
       ]);
     } catch (error) {
-      if (geminiWindow && !geminiWindow.closed) geminiWindow.close();
       throw new Error("質問文をコピーできませんでした: " + error.message);
     } finally {
       window.clearTimeout(timeoutId);
     }
-    return Boolean(geminiWindow);
   }
 
   async function pushGitHubJson(gh, updatedList, commitMsg) {
     const { owner, repo, branch, path, token } = gh;
-    if (!token) throw new Error("GitHub Tokenが未設定です。「⚙ DB設定」タブでTokenを登録してください。");
-    const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+    if (!token) throw new Error("GitHub Tokenを「GitHub DB設定」で保存してください。");
+    const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path}`;
     const headers = {
       "Authorization": `Bearer ${token}`,
       "Accept": "application/vnd.github+json",
@@ -480,7 +476,7 @@ window.GeroCommon = (function() {
     parseIngLines,
     parseStepLines,
     fetchGitHubJson,
-    copyPromptAndOpenGemini,
+    copyPrompt,
     pushGitHubJson,
     renderDrumPickerHTML,
     bindDrumPicker,
