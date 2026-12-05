@@ -206,6 +206,7 @@ let state = {
   ingredientChecks: {},
   timeSpecMode: "start",
   specMinutes: 1020,
+  scheduleAnchors: [],
   coupe: { wholeWheat: false, rye: false, multiCereal: false, cocoa: false, walnutCranberry: false },
   pizzaBalls: 4,
   cachedRecipes: null,
@@ -342,12 +343,14 @@ function switchTab(tab) {
 
 function setTimeSpecMode(mode) {
   state.timeSpecMode = mode === "end" ? "end" : "start";
+  state.scheduleAnchors = [];
   saveState();
   renderAll();
 }
 
 function onSpecTimeInput(val) {
   state.specMinutes = GeroCommon.parseTimeToMinutes(val);
+  state.scheduleAnchors = [];
   saveState();
   renderAll();
 }
@@ -355,6 +358,7 @@ function onSpecTimeInput(val) {
 function setNowTime() {
   const now = new Date();
   state.specMinutes = now.getHours() * 60 + now.getMinutes();
+  state.scheduleAnchors = [];
   saveState();
   renderAll();
 }
@@ -536,7 +540,7 @@ function renderAll() {
 
   const specMin = (typeof state.specMinutes === "number") ? state.specMinutes : 1020;
   const baseStart = GeroCommon.getBaseStartMinutes(rec, state);
-  const estEnd = baseStart + GeroCommon.getMaxOffset(rec);
+  const estEnd = GeroCommon.getEstimatedEndMinutes(rec, state);
   document.getElementById("scheduleSummary").textContent = isEnd
     ? `完了指定 ${GeroCommon.formatMinutes(specMin)} → 開始 ${GeroCommon.formatMinutes(baseStart)}`
     : `開始指定 ${GeroCommon.formatMinutes(baseStart)} → 完了目安 ${GeroCommon.formatMinutes(estEnd)}`;
@@ -545,19 +549,22 @@ function renderAll() {
   document.getElementById("idxDrumMount").innerHTML = GeroCommon.renderDrumPickerHTML("idxDrum", specMin);
   GeroCommon.bindDrumPicker("idxDrum", specMin, mins => {
     state.specMinutes = mins;
+    state.scheduleAnchors = [];
     saveState();
     renderAll();
   });
 
   let stepsHtml = "";
+  let globalStepIdx = 0;
   (rec.groups || []).forEach((grp, gIdx) => {
     stepsHtml += `<div class="step-group"><div class="group-header">${GeroCommon.getGroupHeaderLabel(rec, grp, state)}</div>`;
     (grp.steps || []).forEach((st, stIdx) => {
       const key = `${rec.id}:st:${gIdx}:${stIdx}`;
+      const stepOffset = GeroCommon.getStepOffset(st, globalStepIdx);
       const done = !!state.stepChecks[key];
       const isRun = activeStepTimer && activeStepTimer.key === key && (activeStepTimer.endAtMs > Date.now());
       const isRing = activeStepTimer && activeStepTimer.key === key && (activeStepTimer.endAtMs <= Date.now());
-      const tmrBlock = buildStepTimerBlockHTML(key, st);
+      const tmrBlock = buildStepTimerBlockHTML(key, st, stepOffset, globalStepIdx, rec.id);
       const stepText = getComputedStepText(rec, st, gIdx, stIdx);
       const absStr = GeroCommon.getStepAbsTime(rec, st, stIdx, state);
       stepsHtml += `<div id="stepCard_${key}" class="step-card ${done ? 'done' : ''} ${isRun ? 'is-running' : ''} ${isRing ? 'is-ringing' : ''}">
@@ -568,6 +575,7 @@ function renderAll() {
           ${tmrBlock}
         </div>
       </div>`;
+      globalStepIdx++;
     });
     stepsHtml += `</div>`;
   });
@@ -897,7 +905,10 @@ function loadStoredLiveTimer() {
       endAtMs: saved.endAtMs,
       notified: !!saved.notified,
       repeatIndex: Math.min(repeatTotal, Math.max(1, Math.floor(Number(saved.repeatIndex) || 1))),
-      repeatTotal
+      repeatTotal,
+      itemId: typeof saved.itemId === "string" ? saved.itemId : null,
+      stepOffset: Number.isFinite(saved.stepOffset) ? saved.stepOffset : null,
+      stepIndex: Number.isFinite(saved.stepIndex) ? saved.stepIndex : null
     };
   } catch (e) {
     console.error("タイマー状態を読み込めませんでした。", e);
@@ -948,20 +959,28 @@ function playAlertChime() {
   } catch (e) {}
 }
 
-async function startLiveStepTimer(key, label, sec, repeatTotal = 1) {
+async function startLiveStepTimer(key, label, sec, repeatTotal = 1, stepOffset = 0, stepIndex = 0, itemId) {
   if (!audioCtx) {
     try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
   }
   await GeroCommon.requestNotificationPermission();
   const safeSec = Math.max(1, Number(sec) || 60);
+  const safeRepeatTotal = Math.max(1, Math.floor(Number(repeatTotal) || 1));
+  const item = recipes.find(recipe => recipe.id === itemId) || currentRecipe();
+  const startedAtMs = Date.now();
+  GeroCommon.anchorScheduleAtStep(item, state, stepOffset, stepIndex, startedAtMs, safeSec, safeRepeatTotal);
+  saveState();
   activeStepTimer = {
     key,
     label,
     totalSec: safeSec,
-    endAtMs: Date.now() + safeSec * 1000,
+    endAtMs: startedAtMs + safeSec * 1000,
     notified: false,
     repeatIndex: 1,
-    repeatTotal: Math.max(1, Math.floor(Number(repeatTotal) || 1))
+    repeatTotal: safeRepeatTotal,
+    itemId: item.id,
+    stepOffset,
+    stepIndex
   };
   persistLiveStepTimer();
   renderAll();
@@ -973,12 +992,26 @@ function stopLiveStepTimer() {
   renderAll();
 }
 
+function updateScheduleAnchorForTimer(timer, repeatRemaining, atMs) {
+  const item = recipes.find(recipe => recipe.id === timer.itemId);
+  if (!item || !Number.isFinite(timer.stepOffset) || !Number.isFinite(timer.stepIndex)) return;
+  const elapsedMinutes = (timer.totalSec * (timer.repeatIndex - 1)) / 60;
+  GeroCommon.anchorScheduleAtStep(item, state, timer.stepOffset + elapsedMinutes, timer.stepIndex, atMs, timer.totalSec, repeatRemaining);
+  saveState();
+}
+
 function acknowledgeLiveStepTimer() {
   if (!activeStepTimer) return;
   if (activeStepTimer.repeatIndex < activeStepTimer.repeatTotal) {
     activeStepTimer.repeatIndex += 1;
-    activeStepTimer.endAtMs = Date.now() + activeStepTimer.totalSec * 1000;
+    const restartedAtMs = Date.now();
+    activeStepTimer.endAtMs = restartedAtMs + activeStepTimer.totalSec * 1000;
     activeStepTimer.notified = false;
+    updateScheduleAnchorForTimer(
+      activeStepTimer,
+      activeStepTimer.repeatTotal - activeStepTimer.repeatIndex + 1,
+      restartedAtMs
+    );
     persistLiveStepTimer();
     renderAll();
     return;
@@ -1035,16 +1068,19 @@ function updateLiveIndicatorDomOnly() {
   }
 }
 
-function buildStepTimerBlockHTML(key, st) {
+function buildStepTimerBlockHTML(key, st, stepOffset, stepIndex, itemId) {
   if (!st.timers || !st.timers.length) return "";
   let html = `<div class="step-actions">` + st.timers.map(t => {
     const safeLabel = String(t.label || "タイマー").replace(/'/g, "\'");
     const safeKey = String(key).replace(/'/g, "\'");
+    const safeItemId = String(itemId).replace(/'/g, "\'");
     const safeSec = Number(t.sec) || 60;
-    const repeatButton = safeSec === 1800 && /パンチ/.test(st.text)
-      ? `<button class="tmr-chip tmr-repeat-chip" onclick="startLiveStepTimer('${safeKey}','${safeLabel}',${safeSec},3)">⏱ ${t.label}×3回</button>`
-      : "";
-    return `<button class="tmr-chip" onclick="startLiveStepTimer('${safeKey}','${safeLabel}',${safeSec})">⏱ ${t.label}</button>${repeatButton}`;
+    const repeatTotal = Math.max(1, Math.floor(Number(t.repeatCount) || 1));
+    if (repeatTotal > 1) {
+      return `<button class="tmr-chip tmr-repeat-chip" onclick="startLiveStepTimer('${safeKey}','${safeLabel}',${safeSec},${repeatTotal},${stepOffset},${stepIndex},'${safeItemId}')">⏱ ${t.label}×${repeatTotal}回</button>`;
+    }
+    const timerArgs = `'${safeKey}','${safeLabel}',${safeSec},1,${stepOffset},${stepIndex},'${safeItemId}'`;
+    return `<button class="tmr-chip" onclick="startLiveStepTimer(${timerArgs})">⏱ ${t.label}</button>`;
   }).join("") + `</div>`;
 
   if (activeStepTimer && activeStepTimer.key === key) {
