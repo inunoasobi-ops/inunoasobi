@@ -388,8 +388,13 @@ main {
   border-radius: 6px;
   padding: 7px 8px;
   font-size: 13px;
+  cursor: pointer;
+  color: var(--text);
 }
 .ing-left { display: flex; align-items: center; gap: 6px; }
+.ing-chk { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex-shrink: 0; }
+.ing-name { min-width: 0; }
+.ing-item.is-checked .ing-name { color: var(--text-muted); text-decoration: line-through; }
 .ord-badge {
   display: inline-flex;
   align-items: center;
@@ -465,6 +470,7 @@ body.theme-pal .group-header {
   font-weight: 600;
   cursor: pointer;
 }
+.tmr-repeat-chip { background: var(--accent-dim); }
 .android-clock-btn {
   background: var(--surface-2);
   border: 1px solid var(--accent);
@@ -690,6 +696,7 @@ textarea { min-height: 105px; font-family: inherit; line-height: 1.45; }
   color: var(--accent);
   margin-bottom: 4px;
 }
+#liveCountdownText { flex: 1; min-width: 0; }
 .step-prog-track {
   height: 5px;
   background: rgba(255,255,255,0.08);
@@ -723,6 +730,8 @@ textarea { min-height: 105px; font-family: inherit; line-height: 1.45; }
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
+  white-space: pre-line;
+  line-height: 1.2;
 }
 .push-status-btn {
   background: var(--surface-2);

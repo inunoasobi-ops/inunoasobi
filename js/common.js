@@ -405,8 +405,8 @@ window.GeroCommon = (function() {
     .timer-finish-overlay { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.88); }
     .timer-finish-card { width: min(100%, 440px); padding: 28px 22px 24px; border: 2px solid var(--red); border-radius: 18px; background: var(--surface); box-shadow: 0 0 40px rgba(248,113,113,.24); text-align: center; }
     .timer-finish-title { margin: 0 0 10px; color: var(--red); font-size: 22px; font-weight: 900; }
-    .timer-finish-label { margin: 0 0 24px; color: var(--text); font-size: 17px; line-height: 1.5; overflow-wrap: anywhere; }
-    .timer-finish-stop { width: 100%; min-height: 88px; border: 0; border-radius: 12px; background: var(--red); color: #160606; font-size: 28px; font-weight: 900; cursor: pointer; box-shadow: 0 5px 0 rgba(150,25,25,.75); }
+    .timer-finish-label { margin: 0 0 24px; color: var(--text); font-size: 17px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
+    .timer-finish-stop { width: 100%; min-height: 88px; border: 0; border-radius: 12px; background: var(--red); color: #160606; font-size: 28px; font-weight: 900; cursor: pointer; box-shadow: 0 5px 0 rgba(150,25,25,.75); white-space: pre-line; line-height: 1.25; }
     .timer-finish-stop:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(150,25,25,.75); }
     .push-status-btn { display: none !important; }
   `;
@@ -426,7 +426,17 @@ window.GeroCommon = (function() {
     return ("Notification" in window) ? Notification.permission : "unsupported";
   }
 
-  function fireLocalNotification(title, body) {
+  function formatCompletionTime(timestamp) {
+    const target = new Date(timestamp);
+    const now = new Date();
+    const time = `${String(target.getHours()).padStart(2, "0")}:${String(target.getMinutes()).padStart(2, "0")}`;
+    const isToday = target.getFullYear() === now.getFullYear()
+      && target.getMonth() === now.getMonth()
+      && target.getDate() === now.getDate();
+    return isToday ? time : `${target.getMonth() + 1}/${target.getDate()} ${time}`;
+  }
+
+  function fireLocalNotification(title, body, completionAtMs, actionLabel) {
     let overlay = document.querySelector(".timer-finish-overlay");
     if (overlay) return;
     overlay = document.createElement("div");
@@ -440,14 +450,21 @@ window.GeroCommon = (function() {
     heading.textContent = "⏰ タイマー終了";
     const label = document.createElement("p");
     label.className = "timer-finish-label";
-    label.textContent = body || title || "タイマーが終了しました";
+    const completionText = Number.isFinite(completionAtMs)
+      ? formatCompletionTime(completionAtMs)
+      : "";
+    label.textContent = `${body || title || "タイマーが終了しました"}${completionText ? `\n完了時刻 ${completionText}` : ""}`;
     const stop = document.createElement("button");
     stop.type = "button";
     stop.className = "timer-finish-stop";
-    stop.textContent = "解除";
+    stop.textContent = actionLabel || (completionText ? `解除\n完了 ${completionText}` : "解除");
     stop.addEventListener("click", () => {
       overlay.remove();
-      if (typeof window.stopLiveStepTimer === "function") window.stopLiveStepTimer();
+      if (typeof window.acknowledgeLiveStepTimer === "function") {
+        window.acknowledgeLiveStepTimer();
+      } else if (typeof window.stopLiveStepTimer === "function") {
+        window.stopLiveStepTimer();
+      }
     });
     card.append(heading, label, stop);
     overlay.appendChild(card);
@@ -466,6 +483,7 @@ window.GeroCommon = (function() {
 
   return {
     formatMinutes,
+    formatCompletionTime,
     parseTimeToMinutes,
     getStepOffset,
     getMaxOffset,

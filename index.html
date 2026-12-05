@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>GeroKitchen</title>
-<link rel="stylesheet" href="./css/common.css?v=20261205.4">
+<link rel="stylesheet" href="./css/common.css?v=20261205.6">
 </head>
 <body>
 <div id="app">
@@ -19,7 +19,7 @@
         <button class="push-status-btn" id="pushBtn" onclick="toggleNotifyPermission()">通知:許可</button>
         <button class="icon-btn" id="wakeBtn" onclick="GeroCommon.toggleWakeLock('wakeBtn')">点灯:OFF</button>
         <button class="icon-btn" onclick="openCalc()">水温</button>
-        <button class="icon-btn" onclick="resetStepChecks()">リセット</button>
+        <button class="icon-btn" onclick="resetStepChecks()">チェック解除</button>
         <button class="icon-btn" onclick="openEditor('edit')">✎ 編集/DB</button>
       </div>
     </div>
@@ -190,14 +190,16 @@
   </div>
 </div>
 
-<script src="./js/common.js?v=20261205.5"></script>
+<script src="./js/common.js?v=20261205.6"></script>
 <script>
 
 const STORE_KEY = "gerokitchen_db_v3";
 const TOKEN_STORE_KEY = "gerokitchen_github_token_v1";
+const LIVE_TIMER_STORAGE_KEY = "gerokitchen_live_timer_v1";
 let state = {
   recipeId: "hard_coupe",
   stepChecks: {},
+  ingredientChecks: {},
   timeSpecMode: "start",
   specMinutes: 1020,
   coupe: { wholeWheat: true, rye: false, multiCereal: false, walnutCranberry: false },
@@ -459,6 +461,15 @@ function resetStepChecks() {
   Object.keys(state.stepChecks).forEach(k => {
     if (k.startsWith(id + ":")) delete state.stepChecks[k];
   });
+  Object.keys(state.ingredientChecks).forEach(k => {
+    if (k.startsWith(id + ":")) delete state.ingredientChecks[k];
+  });
+  saveState();
+  renderAll();
+}
+
+function toggleIngredientCheck(key) {
+  state.ingredientChecks[key] = !state.ingredientChecks[key];
   saveState();
   renderAll();
 }
@@ -544,13 +555,16 @@ function renderAll() {
     </div>`;
   }
 
-  sections.forEach(sec => {
+  sections.forEach((sec, secIdx) => {
     ingHtml += `<div class="sec-title"><span>${sec.title}</span></div><div class="ing-list">`;
     (sec.items || []).forEach((it, iIdx) => {
-      ingHtml += `<div class="ing-item">
-        <div class="ing-left"><span class="ord-badge">${it.o || (iIdx + 1)}</span><span>${it.n}</span></div>
+      const ingredientId = encodeURIComponent(it.n).replace(/'/g, "%27");
+      const key = `${rec.id}:ing:${secIdx}:${ingredientId}`;
+      const checked = !!state.ingredientChecks[key];
+      ingHtml += `<label class="ing-item ${checked ? 'is-checked' : ''}">
+        <span class="ing-left"><input type="checkbox" class="ing-chk" ${checked ? 'checked' : ''} onchange="toggleIngredientCheck('${key}')"><span class="ord-badge">${it.o || (iIdx + 1)}</span><span class="ing-name">${it.n}</span></span>
         <span class="ing-amt">${it.a}</span>
-      </div>`;
+      </label>`;
     });
     ingHtml += `</div>`;
   });
@@ -819,8 +833,52 @@ function calcWater() {
 }
 
 
-let activeStepTimer = null; // { key, label, totalSec, endAtMs, notified }
+let activeStepTimer = loadStoredLiveTimer(); // { key, label, totalSec, endAtMs, notified, repeatIndex, repeatTotal }
 let audioCtx = null;
+
+function loadStoredLiveTimer() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LIVE_TIMER_STORAGE_KEY));
+    if (!saved || typeof saved.key !== "string" || !Number.isFinite(saved.totalSec) || !Number.isFinite(saved.endAtMs)) return null;
+    const repeatTotal = Math.max(1, Math.floor(Number(saved.repeatTotal) || 1));
+    return {
+      key: saved.key,
+      label: String(saved.label || "タイマー"),
+      totalSec: Math.max(1, saved.totalSec),
+      endAtMs: saved.endAtMs,
+      notified: !!saved.notified,
+      repeatIndex: Math.min(repeatTotal, Math.max(1, Math.floor(Number(saved.repeatIndex) || 1))),
+      repeatTotal
+    };
+  } catch (e) {
+    console.error("タイマー状態を読み込めませんでした。", e);
+    return null;
+  }
+}
+
+function persistLiveStepTimer() {
+  try {
+    if (activeStepTimer) {
+      localStorage.setItem(LIVE_TIMER_STORAGE_KEY, JSON.stringify(activeStepTimer));
+    } else {
+      localStorage.removeItem(LIVE_TIMER_STORAGE_KEY);
+    }
+  } catch (e) {
+    console.error("タイマー状態を保存できませんでした。", e);
+  }
+}
+
+function timerCycleLabel(timer) {
+  return timer.repeatTotal > 1 ? `（${timer.repeatIndex}/${timer.repeatTotal}回目）` : "";
+}
+
+function timerActionLabel(remSec, timer) {
+  if (remSec > 0) return `停止\n完了 ${GeroCommon.formatCompletionTime(timer.endAtMs)}`;
+  if (timer.repeatIndex < timer.repeatTotal) {
+    return `次の${timer.label}を開始\n今回完了 ${GeroCommon.formatCompletionTime(timer.endAtMs)}`;
+  }
+  return `解除\n完了 ${GeroCommon.formatCompletionTime(timer.endAtMs)}`;
+}
 
 function playAlertChime() {
   try {
@@ -841,7 +899,7 @@ function playAlertChime() {
   } catch (e) {}
 }
 
-async function startLiveStepTimer(key, label, sec) {
+async function startLiveStepTimer(key, label, sec, repeatTotal = 1) {
   if (!audioCtx) {
     try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
   }
@@ -852,14 +910,31 @@ async function startLiveStepTimer(key, label, sec) {
     label,
     totalSec: safeSec,
     endAtMs: Date.now() + safeSec * 1000,
-    notified: false
+    notified: false,
+    repeatIndex: 1,
+    repeatTotal: Math.max(1, Math.floor(Number(repeatTotal) || 1))
   };
+  persistLiveStepTimer();
   renderAll();
 }
 
 function stopLiveStepTimer() {
   activeStepTimer = null;
+  persistLiveStepTimer();
   renderAll();
+}
+
+function acknowledgeLiveStepTimer() {
+  if (!activeStepTimer) return;
+  if (activeStepTimer.repeatIndex < activeStepTimer.repeatTotal) {
+    activeStepTimer.repeatIndex += 1;
+    activeStepTimer.endAtMs = Date.now() + activeStepTimer.totalSec * 1000;
+    activeStepTimer.notified = false;
+    persistLiveStepTimer();
+    renderAll();
+    return;
+  }
+  stopLiveStepTimer();
 }
 
 setInterval(() => {
@@ -867,11 +942,21 @@ setInterval(() => {
   const remMs = activeStepTimer.endAtMs - Date.now();
   if (remMs <= 0 && !activeStepTimer.notified) {
     activeStepTimer.notified = true;
+    persistLiveStepTimer();
     playAlertChime();
-    GeroCommon.fireLocalNotification("GeroKitchen タイマー完了", `${activeStepTimer.label} が終了しました`, activeStepTimer.key);
+  } else if (remMs <= 0) {
+    playAlertChime();
   }
-  if (remMs <= 0 && activeStepTimer.notified) {
-    playAlertChime();
+  if (remMs <= 0) {
+    const actionLabel = activeStepTimer.repeatIndex < activeStepTimer.repeatTotal
+      ? `次の${activeStepTimer.label}を開始\n今回完了 ${GeroCommon.formatCompletionTime(activeStepTimer.endAtMs)}`
+      : "";
+    GeroCommon.fireLocalNotification(
+      "GeroKitchen タイマー完了",
+      `${activeStepTimer.label}${timerCycleLabel(activeStepTimer)}が終了しました`,
+      activeStepTimer.endAtMs,
+      actionLabel
+    );
   }
   updateLiveIndicatorDomOnly();
 }, 1000);
@@ -882,11 +967,17 @@ function updateLiveIndicatorDomOnly() {
   const pct = Math.max(0, Math.min(100, (remSec / activeStepTimer.totalSec) * 100));
   const txtEl = document.getElementById("liveCountdownText");
   const fillEl = document.getElementById("liveProgressFill");
+  const actionEl = document.getElementById("liveTimerAction");
   const cardEl = document.getElementById("stepCard_" + CSS.escape(activeStepTimer.key));
+  const completionText = `完了 ${GeroCommon.formatCompletionTime(activeStepTimer.endAtMs)}`;
   if (txtEl) {
     txtEl.textContent = remSec > 0
-      ? `⏳ ${activeStepTimer.label}：残り ${GeroCommon.formatDurationSec(remSec)}`
-      : `🔔 ${activeStepTimer.label}：完了時刻到達`;
+      ? `⏳ ${activeStepTimer.label}${timerCycleLabel(activeStepTimer)}：残り ${GeroCommon.formatDurationSec(remSec)} ・ ${completionText}`
+      : `🔔 ${activeStepTimer.label}${timerCycleLabel(activeStepTimer)}：完了時刻到達 ・ ${completionText}`;
+  }
+  if (actionEl) {
+    actionEl.textContent = timerActionLabel(remSec, activeStepTimer);
+    actionEl.onclick = remSec > 0 ? stopLiveStepTimer : acknowledgeLiveStepTimer;
   }
   if (fillEl) fillEl.style.width = pct + "%";
   if (cardEl) {
@@ -900,19 +991,24 @@ function buildStepTimerBlockHTML(key, st) {
   let html = `<div class="step-actions">` + st.timers.map(t => {
     const safeLabel = String(t.label || "タイマー").replace(/'/g, "\'");
     const safeKey = String(key).replace(/'/g, "\'");
-    return `<button class="tmr-chip" onclick="startLiveStepTimer('${safeKey}','${safeLabel}',${Number(t.sec) || 60})">⏱ ${t.label}</button>`;
+    const safeSec = Number(t.sec) || 60;
+    const repeatButton = safeSec === 1800 && /パンチ/.test(st.text)
+      ? `<button class="tmr-chip tmr-repeat-chip" onclick="startLiveStepTimer('${safeKey}','${safeLabel}',${safeSec},3)">⏱ ${t.label}×3回</button>`
+      : "";
+    return `<button class="tmr-chip" onclick="startLiveStepTimer('${safeKey}','${safeLabel}',${safeSec})">⏱ ${t.label}</button>${repeatButton}`;
   }).join("") + `</div>`;
 
   if (activeStepTimer && activeStepTimer.key === key) {
     const remSec = Math.max(0, Math.ceil((activeStepTimer.endAtMs - Date.now()) / 1000));
     const pct = Math.max(0, Math.min(100, (remSec / activeStepTimer.totalSec) * 100));
+    const completionText = `完了 ${GeroCommon.formatCompletionTime(activeStepTimer.endAtMs)}`;
     const statusLabel = remSec > 0
-      ? `⏳ ${activeStepTimer.label}：残り ${GeroCommon.formatDurationSec(remSec)}`
-      : `🔔 ${activeStepTimer.label}：完了時刻到達`;
+      ? `⏳ ${activeStepTimer.label}${timerCycleLabel(activeStepTimer)}：残り ${GeroCommon.formatDurationSec(remSec)} ・ ${completionText}`
+      : `🔔 ${activeStepTimer.label}${timerCycleLabel(activeStepTimer)}：完了時刻到達 ・ ${completionText}`;
     html += `<div class="step-live-bar">
       <div class="step-live-head">
         <span id="liveCountdownText">${statusLabel}</span>
-        <button class="tmr-stop-btn" onclick="stopLiveStepTimer()">停止</button>
+        <button class="tmr-stop-btn" id="liveTimerAction" onclick="${remSec > 0 ? "stopLiveStepTimer" : "acknowledgeLiveStepTimer"}()">${timerActionLabel(remSec, activeStepTimer)}</button>
       </div>
       <div class="step-prog-track"><div class="step-prog-fill" id="liveProgressFill" style="width:${pct}%;"></div></div>
     </div>`;
