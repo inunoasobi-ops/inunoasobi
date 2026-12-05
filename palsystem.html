@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>GeroKitchen Pal</title>
-<link rel="stylesheet" href="./css/common.css?v=20261205.6">
+<link rel="stylesheet" href="./css/common.css?v=20261205.7">
 </head>
 <body class="theme-pal">
 <div id="app">
@@ -157,7 +157,7 @@
   </div>
 </div>
 
-<script src="./js/common.js?v=20261205.7"></script>
+<script src="./js/common.js?v=20261205.11"></script>
 <script>
 
 const STORE_KEY = "gerokitchen_pal_v3";
@@ -323,21 +323,45 @@ function setNowTime() {
   renderView();
 }
 
-function toggleStepCheck(key) {
-  state.stepChecks[key] = !state.stepChecks[key];
+function toggleStepCheck(key, itemId, stepIndex) {
+  const isDone = !state.stepChecks[key];
+  state.stepChecks[key] = isDone;
+  const item = dayList.find(day => day.id === itemId);
+  let hasFollowingStep = false;
+  if (item && Number.isInteger(stepIndex)) {
+    if (isDone) {
+      hasFollowingStep = GeroCommon.anchorScheduleAfterStep(item, state, stepIndex, Date.now());
+    } else {
+      GeroCommon.clearScheduleAnchorsAfterStep(item, state, stepIndex);
+    }
+  }
   saveState();
   renderView();
+  if (hasFollowingStep) animateScheduleUpdate(stepIndex + 1);
+}
+
+function animateScheduleUpdate(fromStepIndex) {
+  document.querySelectorAll(".step-card[data-step-index]").forEach(card => {
+    if (Number(card.dataset.stepIndex) < fromStepIndex) return;
+    const timeLabel = card.querySelector(".abs-time");
+    if (!timeLabel) return;
+    timeLabel.classList.remove("time-updated");
+    void timeLabel.offsetWidth;
+    timeLabel.classList.add("time-updated");
+  });
 }
 
 function resetStepChecks() {
   if (state.selectedView === "__LIST__") return;
   const id = state.selectedView;
+  const day = dayList.find(entry => entry.id === id);
   Object.keys(state.stepChecks).forEach(k => {
     if (k.startsWith(id + ":")) delete state.stepChecks[k];
   });
   Object.keys(state.ingredientChecks).forEach(k => {
     if (k.startsWith(id + ":")) delete state.ingredientChecks[k];
   });
+  if (day) GeroCommon.clearScheduleAnchorsAfterStep(day, state, -1);
   saveState();
   renderView();
 }
@@ -413,9 +437,10 @@ function renderView() {
   const specMin = (typeof state.specMinutes === "number") ? state.specMinutes : 1020;
   const baseStart = GeroCommon.getBaseStartMinutes(day, state);
   const estEnd = GeroCommon.getEstimatedEndMinutes(day, state);
+  const scheduleReference = isEnd ? specMin : baseStart;
   document.getElementById("scheduleSummary").textContent = isEnd
-    ? `完了指定 ${GeroCommon.formatMinutes(specMin)} → 開始 ${GeroCommon.formatMinutes(baseStart)}`
-    : `開始指定 ${GeroCommon.formatMinutes(baseStart)} → 完了目安 ${GeroCommon.formatMinutes(estEnd)}`;
+    ? `完了指定 ${GeroCommon.formatScheduleTime(specMin, scheduleReference)} → 開始 ${GeroCommon.formatScheduleTime(baseStart, scheduleReference)}`
+    : `開始指定 ${GeroCommon.formatScheduleTime(baseStart, scheduleReference)} → 完了目安 ${GeroCommon.formatScheduleTime(estEnd, scheduleReference)}`;
   document.getElementById("timeHint").textContent = day.dayLabel || "";
 
   document.getElementById("palDrumMount").innerHTML = GeroCommon.renderDrumPickerHTML("palDrum", specMin);
@@ -444,8 +469,8 @@ function renderView() {
       const tmrBlock = buildStepTimerBlockHTML(key, st, stepOffset, globalStepIdx, day.id);
       const absStr = GeroCommon.getStepAbsTime(day, st, stIdx, state);
       const dishBadge = st.dish ? `<span class="dish-tag ${dishBadgeClass(st.dish)}">${st.dish}</span>` : "";
-      stepsHtml += `<div id="stepCard_${key}" class="step-card ${done ? 'done' : ''} ${isRun ? 'is-running' : ''} ${isRing ? 'is-ringing' : ''}">
-        <input type="checkbox" class="step-chk" ${done ? 'checked' : ''} onchange="toggleStepCheck('${key}')">
+      stepsHtml += `<div id="stepCard_${key}" data-step-index="${globalStepIdx}" class="step-card ${done ? 'done' : ''} ${isRun ? 'is-running' : ''} ${isRing ? 'is-ringing' : ''}">
+        <input type="checkbox" class="step-chk" ${done ? 'checked' : ''} onchange="toggleStepCheck('${key}','${day.id}',${globalStepIdx})">
         <div class="step-body">
           <div class="step-meta-row"><span class="abs-time">${absStr}</span>${dishBadge}</div>
           <div class="step-text">${st.text}</div>
@@ -803,10 +828,6 @@ async function startLiveStepTimer(key, label, sec, repeatTotal = 1, stepOffset =
   const safeRepeatTotal = Math.max(1, Math.floor(Number(repeatTotal) || 1));
   const item = dayList.find(day => day.id === itemId) || dayList.find(day => day.id === state.selectedView);
   const startedAtMs = Date.now();
-  if (item) {
-    GeroCommon.anchorScheduleAtStep(item, state, stepOffset, stepIndex, startedAtMs, safeSec, safeRepeatTotal);
-    saveState();
-  }
   activeStepTimer = {
     key,
     label,
@@ -829,14 +850,6 @@ function stopLiveStepTimer() {
   renderView();
 }
 
-function updateScheduleAnchorForTimer(timer, repeatRemaining, atMs) {
-  const item = dayList.find(day => day.id === timer.itemId);
-  if (!item || !Number.isFinite(timer.stepOffset) || !Number.isFinite(timer.stepIndex)) return;
-  const elapsedMinutes = (timer.totalSec * (timer.repeatIndex - 1)) / 60;
-  GeroCommon.anchorScheduleAtStep(item, state, timer.stepOffset + elapsedMinutes, timer.stepIndex, atMs, timer.totalSec, repeatRemaining);
-  saveState();
-}
-
 function acknowledgeLiveStepTimer() {
   if (!activeStepTimer) return;
   if (activeStepTimer.repeatIndex < activeStepTimer.repeatTotal) {
@@ -844,11 +857,6 @@ function acknowledgeLiveStepTimer() {
     const restartedAtMs = Date.now();
     activeStepTimer.endAtMs = restartedAtMs + activeStepTimer.totalSec * 1000;
     activeStepTimer.notified = false;
-    updateScheduleAnchorForTimer(
-      activeStepTimer,
-      activeStepTimer.repeatTotal - activeStepTimer.repeatIndex + 1,
-      restartedAtMs
-    );
     persistLiveStepTimer();
     renderView();
     return;

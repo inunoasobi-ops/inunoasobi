@@ -7,6 +7,15 @@ window.GeroCommon = (function() {
     return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
   }
 
+  function formatScheduleTime(totalMin, referenceMin) {
+    const dayOffset = Math.floor(totalMin / 1440) - Math.floor(referenceMin / 1440);
+    const clock = formatMinutes(totalMin);
+    if (dayOffset === 0) return clock;
+    if (dayOffset === 1) return `翌日 ${clock}`;
+    if (dayOffset === -1) return `前日 ${clock}`;
+    return dayOffset > 0 ? `${dayOffset}日後 ${clock}` : `${Math.abs(dayOffset)}日前 ${clock}`;
+  }
+
   function parseTimeToMinutes(str) {
     if (!str || !str.includes(":")) return 1020;
     const [h, m] = str.split(":").map(Number);
@@ -31,11 +40,29 @@ window.GeroCommon = (function() {
     return fallbackIdx || 0;
   }
 
+  function getStepAtGlobalIndex(item, targetIndex) {
+    let globalIdx = 0;
+    for (const group of item.groups || []) {
+      for (const step of group.steps || []) {
+        if (globalIdx === targetIndex) return step;
+        globalIdx++;
+      }
+    }
+    return null;
+  }
+
   function getStepTimerMinutes(step, includeRepeats) {
     return (step.timers || []).reduce((total, timer) => {
       const repeatCount = includeRepeats ? Math.max(1, Math.floor(Number(timer.repeatCount) || 1)) : 1;
       return total + Math.round((timer.sec || 0) / 60) * repeatCount;
     }, 0);
+  }
+
+  function getStepDurationMinutes(step) {
+    return Math.max(
+      getStepTimerMinutes(step, true),
+      Math.max(0, Math.floor(Number(step.durationMin) || 0))
+    );
   }
 
   function getGroupStartIndex(item, targetGroup) {
@@ -53,8 +80,8 @@ window.GeroCommon = (function() {
     (item.groups || []).forEach(g => {
       (g.steps || []).forEach(s => {
         const off = getStepOffset(s, globalIdx);
-        const tmrMin = getStepTimerMinutes(s, true);
-        if (off + tmrMin > maxOff) maxOff = off + tmrMin;
+        const durationMin = getStepDurationMinutes(s);
+        if (off + durationMin > maxOff) maxOff = off + durationMin;
         globalIdx++;
       });
     });
@@ -65,6 +92,10 @@ window.GeroCommon = (function() {
     const spec = (typeof state.specMinutes === "number") ? state.specMinutes : 1020;
     if (state.timeSpecMode === "end") return spec - getMaxOffset(item);
     return spec;
+  }
+
+  function getScheduleReferenceMinutes(item, state) {
+    return state.timeSpecMode === "end" ? state.specMinutes : getBaseStartMinutes(item, state);
   }
 
   function getStepAbsMinutes(item, st, idx, state) {
@@ -81,33 +112,61 @@ window.GeroCommon = (function() {
   function getScheduleAnchorForStep(item, stepIndex, state) {
     const anchors = Array.isArray(state.scheduleAnchors) ? state.scheduleAnchors : [];
     return anchors.reduce((latest, anchor) => {
-      if (anchor.itemId !== item.id || anchor.stepIndex > stepIndex) return latest;
+      if (anchor.source !== "step-completion" || anchor.itemId !== item.id || anchor.stepIndex > stepIndex) return latest;
       return !latest || anchor.stepIndex > latest.stepIndex ? anchor : latest;
     }, null);
   }
 
-  function anchorScheduleAtStep(item, state, stepOffset, stepIndex, atMs, timerSec, repeatTotal) {
-    const baseStart = getBaseStartMinutes(item, state);
+  function getClockMinutesNear(expectedMinutes, atMs) {
     const at = new Date(atMs);
+    const clockMinutes = at.getHours() * 60 + at.getMinutes();
+    return clockMinutes + Math.round((expectedMinutes - clockMinutes) / 1440) * 1440;
+  }
+
+  function anchorScheduleAfterStep(item, state, completedStepIndex, atMs) {
+    const baseStart = getBaseStartMinutes(item, state);
+    const nextStepIndex = completedStepIndex + 1;
+    const nextStep = getStepAtGlobalIndex(item, nextStepIndex);
+    const completedStep = getStepAtGlobalIndex(item, completedStepIndex);
+    if (!nextStep && !completedStep) return false;
+    const targetStep = nextStep || completedStep;
+    const targetStepOffset = getStepOffset(targetStep, nextStep ? nextStepIndex : completedStepIndex);
+    const expectedMinutes = nextStep
+      ? baseStart + targetStepOffset
+      : getStepAbsMinutes(item, completedStep, completedStepIndex, state)
+        + getStepDurationMinutes(completedStep);
+    const atMinutes = getClockMinutesNear(expectedMinutes, atMs);
     state.timeSpecMode = "start";
     state.specMinutes = baseStart;
     const anchor = {
+      source: "step-completion",
       itemId: item.id,
-      stepOffset,
-      stepIndex,
-      atMinutes: at.getHours() * 60 + at.getMinutes(),
-      timerSec,
-      repeatTotal
+      stepOffset: targetStepOffset,
+      stepIndex: nextStepIndex,
+      atMinutes,
+      completed: !nextStep,
     };
     const existingAnchors = Array.isArray(state.scheduleAnchors) ? state.scheduleAnchors : [];
     state.scheduleAnchors = existingAnchors
-      .filter(existing => existing.itemId !== item.id || existing.stepIndex < stepIndex)
+      .filter(existing => existing.source === "step-completion"
+        && (existing.itemId !== item.id || existing.stepIndex < nextStepIndex))
       .concat(anchor);
+    return true;
+  }
+
+  function clearScheduleAnchorsAfterStep(item, state, completedStepIndex) {
+    const existingAnchors = Array.isArray(state.scheduleAnchors) ? state.scheduleAnchors : [];
+    state.scheduleAnchors = existingAnchors.filter(anchor =>
+      anchor.source === "step-completion"
+      && (anchor.itemId !== item.id || anchor.stepIndex <= completedStepIndex)
+    );
   }
 
   function getEstimatedEndMinutes(item, state) {
     const anchors = (Array.isArray(state.scheduleAnchors) ? state.scheduleAnchors : [])
-      .filter(anchor => anchor.itemId === item.id);
+      .filter(anchor => anchor.source === "step-completion" && anchor.itemId === item.id);
+    const completedAnchor = anchors.find(anchor => anchor.completed);
+    if (completedAnchor) return completedAnchor.atMinutes;
     if (!anchors.length) {
       return getBaseStartMinutes(item, state) + getMaxOffset(item);
     }
@@ -117,12 +176,7 @@ window.GeroCommon = (function() {
     (item.groups || []).forEach(group => {
       (group.steps || []).forEach(step => {
         const stepStart = getStepAbsMinutes(item, step, globalIdx, state);
-        const timerMin = getStepTimerMinutes(step, false);
-        let stepEnd = stepStart + timerMin;
-        anchors.filter(anchor => globalIdx === anchor.stepIndex && Number.isFinite(anchor.timerSec) && Number.isFinite(anchor.repeatTotal))
-          .forEach(anchor => {
-            stepEnd = Math.max(stepEnd, anchor.atMinutes + Math.ceil(anchor.timerSec * anchor.repeatTotal / 60));
-          });
+        const stepEnd = stepStart + getStepDurationMinutes(step);
         estimatedEnd = Math.max(estimatedEnd, stepEnd);
         globalIdx++;
       });
@@ -134,7 +188,8 @@ window.GeroCommon = (function() {
 
   function getStepAbsTime(item, st, idx, state) {
     const globalIdx = getGlobalStepIndex(item, st, idx);
-    return formatMinutes(getStepAbsMinutes(item, st, globalIdx, state));
+    const reference = getScheduleReferenceMinutes(item, state);
+    return formatScheduleTime(getStepAbsMinutes(item, st, globalIdx, state), reference);
   }
 
   function getGroupHeaderLabel(item, grp, state) {
@@ -147,7 +202,8 @@ window.GeroCommon = (function() {
           ? { step, idx }
           : first,
       { step: steps[0], idx: 0 });
-      return `${formatMinutes(getStepAbsMinutes(item, firstStep.step, groupStartIndex + firstStep.idx, state))}〜 ${cleanTitle}`;
+      const reference = getScheduleReferenceMinutes(item, state);
+      return `${formatScheduleTime(getStepAbsMinutes(item, firstStep.step, groupStartIndex + firstStep.idx, state), reference)}〜 ${cleanTitle}`;
     }
     return cleanTitle;
   }
@@ -558,12 +614,14 @@ window.GeroCommon = (function() {
 
   return {
     formatMinutes,
+    formatScheduleTime,
     formatCompletionTime,
     parseTimeToMinutes,
     getStepOffset,
     getMaxOffset,
     getBaseStartMinutes,
-    anchorScheduleAtStep,
+    anchorScheduleAfterStep,
+    clearScheduleAnchorsAfterStep,
     getEstimatedEndMinutes,
     getStepAbsTime,
     getGroupHeaderLabel,
