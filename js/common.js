@@ -20,13 +20,35 @@ window.GeroCommon = (function() {
     return (fallbackIdx || 0) * 5;
   }
 
+  function getGlobalStepIndex(item, targetStep, fallbackIdx) {
+    let globalIdx = 0;
+    for (const group of item.groups || []) {
+      for (const step of group.steps || []) {
+        if (step === targetStep) return globalIdx;
+        globalIdx++;
+      }
+    }
+    return fallbackIdx || 0;
+  }
+
+  function getGroupStartIndex(item, targetGroup) {
+    let globalIdx = 0;
+    for (const group of item.groups || []) {
+      if (group === targetGroup) return globalIdx;
+      globalIdx += (group.steps || []).length;
+    }
+    return 0;
+  }
+
   function getMaxOffset(item) {
     let maxOff = 0;
+    let globalIdx = 0;
     (item.groups || []).forEach(g => {
-      (g.steps || []).forEach((s, idx) => {
-        const off = getStepOffset(s, idx);
+      (g.steps || []).forEach(s => {
+        const off = getStepOffset(s, globalIdx);
         const tmrMin = (s.timers || []).reduce((acc, t) => acc + Math.round((t.sec || 0) / 60), 0);
         if (off + tmrMin > maxOff) maxOff = off + tmrMin;
+        globalIdx++;
       });
     });
     return maxOff;
@@ -39,7 +61,8 @@ window.GeroCommon = (function() {
   }
 
   function getStepAbsTime(item, st, idx, state) {
-    return formatMinutes(getBaseStartMinutes(item, state) + getStepOffset(st, idx));
+    const globalIdx = getGlobalStepIndex(item, st, idx);
+    return formatMinutes(getBaseStartMinutes(item, state) + getStepOffset(st, globalIdx));
   }
 
   function getGroupHeaderLabel(item, grp, state) {
@@ -47,7 +70,8 @@ window.GeroCommon = (function() {
     const cleanTitle = (grp.title || "").replace(/^\d{1,2}:\d{2}〜(?:\d{1,2}:\d{2})?[｜\|\s]*/, "");
     const steps = grp.steps || [];
     if (steps.length > 0) {
-      const minOff = Math.min(...steps.map((s, i) => getStepOffset(s, i)));
+      const groupStartIndex = getGroupStartIndex(item, grp);
+      const minOff = Math.min(...steps.map((s, i) => getStepOffset(s, groupStartIndex + i)));
       return `${formatMinutes(base + minOff)}〜 ${cleanTitle}`;
     }
     return cleanTitle;
