@@ -21,23 +21,22 @@
             "timers": [
               {
                 "label": "30分",
-                "sec": 1800,
-                "repeatCount": 3
+                "sec": 1800
               }
             ]
           },
           {
-            "offsetMin": 95,
-            "text": "冷蔵庫で一晩一次発酵させ、取り出して常温で2時間復温する。",
+            "offsetMin": 10,
+            "text": "冷蔵庫で一晩一次発酵させ、取り出して30度で30分復温する。",
             "timers": [
               {
-                "label": "2時間",
-                "sec": 7200
+                "label": "30分",
+                "sec": 1800
               }
             ]
           },
           {
-            "offsetMin": 1295,
+            "offsetMin": 15,
             "text": "切り分けて丸め、15分ベンチタイムをとる。",
             "timers": [
               {
@@ -47,12 +46,12 @@
             ]
           },
           {
-            "offsetMin": 1310,
+            "offsetMin": 20,
             "text": "ラグビーボール状（なまこ形）に成形する。",
             "timers": []
           },
           {
-            "offsetMin": 1315,
+            "offsetMin": 25,
             "text": "30分置いて二次発酵させ、打ち粉をしてクープを入れる。",
             "timers": [
               {
@@ -62,7 +61,7 @@
             ]
           },
           {
-            "offsetMin": 1345,
+            "offsetMin": 30,
             "text": "250度スチームで8分焼成する。",
             "timers": [
               {
@@ -72,7 +71,7 @@
             ]
           },
           {
-            "offsetMin": 1353,
+            "offsetMin": 35,
             "text": "スチームなしで7分（上下入替210〜250度調整）焼成する。",
             "timers": [
               {
