@@ -190,7 +190,7 @@
   </div>
 </div>
 
-<script src="./js/common.js?v=20261205.11"></script>
+<script src="./js/common.js?v=20261208.1"></script>
 <script>
 
 const STORE_KEY = "gerokitchen_db_v3";
@@ -370,7 +370,7 @@ function getComputedSections(rec) {
     const rye = c.rye ? 30 : 0;
     const mc = c.multiCereal ? 15 : 0;
     const cocoa = c.cocoa ? COUPE_COCOA_POWDER_G : 0;
-    const semiStrong = COUPE_TOTAL_FLOUR_G - ww - rye - mc - cocoa;
+    const semiStrong = COUPE_TOTAL_FLOUR_G - ww - rye - mc;
     const extraWater = Math.round(ww * 0.10 + rye * 0.14 + mc * 0.25);
     const baseWater = COUPE_TOTAL_FLOUR_G * COUPE_BASE_HYDRATION_PERCENT / 100;
     const water = c.cocoa
@@ -394,7 +394,8 @@ function getComputedSections(rec) {
       items.push({ o: ord++, n: "クルミ（ロースト刻み）", a: "30g" });
       items.push({ o: ord++, n: "ドライクランベリー", a: "45g" });
     }
-    return [{ title: `材料（総粉量 ${COUPE_TOTAL_FLOUR_G}g / 加水 ${hydPct}%&middot;投入順）`, items }];
+    const cocoaNote = cocoa ? `＋ココア${cocoa}g（粉量外）` : "";
+    return [{ title: `材料（粉量 ${COUPE_TOTAL_FLOUR_G}g${cocoaNote} / 加水 ${hydPct}%&middot;投入順）`, items }];
   }
   if (rec.isPizzaCustom && !rec.sectionsOverride) {
     const n = state.pizzaBalls;
@@ -430,13 +431,31 @@ function getComputedSections(rec) {
   return rec.sections || [];
 }
 
+function getComputedCoupeDoughWeight(rec) {
+  return getComputedSections(rec).flatMap(section => section.items).reduce((total, item) => {
+    const amount = String(item.a).match(/^(\d+(?:\.\d+)?)g$/);
+    return total + (amount ? Number(amount[1]) : 0);
+  }, 0);
+}
+
 function getComputedStepText(rec, step, groupIdx, stepIdx) {
-  if (!rec.isCoupeCustom || rec.sectionsOverride || groupIdx !== 0 || stepIdx !== 0) return step.text;
-  const items = getComputedSections(rec)[0].items;
-  const flourNames = ["準強力粉", "全粒粉", "ライ麦粉", "富沢商店 マルチシリアル", "ココアパウダー"];
-  const flours = items.filter(item => flourNames.includes(item.n));
-  const water = items.find(item => item.n.startsWith("水（"));
-  return `${flours.map(item => `${item.n} ${item.a}`).join("・")}（総粉量 ${COUPE_TOTAL_FLOUR_G}g）、水 ${water.a}、塩4.5g、モルトパウダー0.5gをすべて混ぜ合わせる。`;
+  if (!rec.isCoupeCustom || rec.sectionsOverride || groupIdx !== 0) return step.text;
+  if (stepIdx === 0) {
+    const items = getComputedSections(rec)[0].items;
+    const flourNames = ["準強力粉", "全粒粉", "ライ麦粉", "富沢商店 マルチシリアル", "ココアパウダー"];
+    const flours = items.filter(item => flourNames.includes(item.n));
+    const water = items.find(item => item.n.startsWith("水（"));
+    const flourLabel = state.coupe.cocoa
+      ? `粉量 ${COUPE_TOTAL_FLOUR_G}g＋ココア${COUPE_COCOA_POWDER_G}g`
+      : `総粉量 ${COUPE_TOTAL_FLOUR_G}g`;
+    return `${flours.map(item => `${item.n} ${item.a}`).join("・")}（${flourLabel}）、水 ${water.a}、塩4.5g、モルトパウダー0.5gをすべて混ぜ合わせる。`;
+  }
+  if (step.text.includes("切り分け")) {
+    const doughWeight = getComputedCoupeDoughWeight(rec);
+    const portionWeight = Math.round(doughWeight / 6);
+    return `生地約${Math.round(doughWeight)}gを6分割（約${portionWeight}g/個）して丸め、15分ベンチタイムをとる。`;
+  }
+  return step.text;
 }
 
 function setGeminiQuestionStatus(message, isError) {
@@ -611,7 +630,7 @@ function renderAll() {
   if (rec.isCoupeCustom && !rec.sectionsOverride) {
     const c = state.coupe;
     ingHtml += `<div class="control-box">
-      <div class="control-row"><strong>配合オプション（総粉量 250g固定）</strong></div>
+      <div class="control-row"><strong>配合オプション（粉量 250g固定、ココアは別）</strong></div>
       <div class="chip-group">
         <button class="chip ${!c.cocoa && !c.wholeWheat && !c.rye && !c.multiCereal ? 'on' : ''}" onclick="selectCoupeBase('standard')">標準（70%）</button>
         <button class="chip ${c.cocoa ? 'on' : ''}" onclick="selectCoupeBase('cocoa')">ココア（チョコクッペ 15g）</button>
@@ -788,7 +807,21 @@ async function saveEditorRecipe() {
   rec.name = name;
   rec.cat = cat;
   rec.timeHint = meta;
-  rec.groups = [{ title: "調理手順", steps: GeroCommon.parseStepLines(stepTxt) }];
+  const previousSteps = (rec.groups || []).flatMap(group => group.steps || []);
+  const parsedSteps = GeroCommon.parseStepLines(stepTxt);
+  parsedSteps.forEach((step, stepIndex) => {
+    const previousTimers = (previousSteps[stepIndex] && previousSteps[stepIndex].timers) || [];
+    step.timers.forEach((timer, timerIndex) => {
+      const previousTimer = previousTimers[timerIndex];
+      if (timer.repeatCount === undefined
+        && previousTimer
+        && previousTimer.sec === timer.sec
+        && Number(previousTimer.repeatCount) > 1) {
+        timer.repeatCount = previousTimer.repeatCount;
+      }
+    });
+  });
+  rec.groups = [{ title: "調理手順", steps: parsedSteps }];
 
   if (rec.isCoupeCustom || rec.isPizzaCustom) {
     const origFlat = getComputedSections(rec).flatMap(s => s.items.map(i => `${i.n} ${i.a}`)).join("\n");

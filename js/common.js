@@ -237,11 +237,14 @@ window.GeroCommon = (function() {
     txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach((line, idx) => {
       const clean = line.replace(/^[0-9０-９]+[\.．、\)]\s*|^・\s*/, "");
       const m = clean.match(/(\d+(?:\.\d+)?)\s*(分|秒|時間)/);
+      const repeatMatch = clean.match(/(\d+(?:\.\d+)?)\s*(分|秒|時間)\s*[×x]\s*(\d+)\s*回?/i);
       const timers = [];
       if (m) {
         const val = parseFloat(m[1]);
         const sec = Math.round(m[2] === "時間" ? val * 3600 : m[2] === "分" ? val * 60 : val);
-        timers.push({ label: `${val}${m[2]}`, sec });
+        const timer = { label: `${val}${m[2]}`, sec };
+        if (repeatMatch) timer.repeatCount = Math.max(1, Math.floor(Number(repeatMatch[3]) || 1));
+        timers.push(timer);
       }
       const stepObj = { offsetMin: idx * 5, text: clean, timers };
       if (defaultDish) stepObj.dish = defaultDish;
